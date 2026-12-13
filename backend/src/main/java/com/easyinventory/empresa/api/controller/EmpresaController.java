@@ -1,0 +1,51 @@
+package com.easyinventory.empresa.api.controller;
+
+import com.easyinventory.empresa.api.dto.CriarEmpresaRequest;
+import com.easyinventory.empresa.api.dto.EmpresaResponse;
+import com.easyinventory.empresa.application.usecase.CriarEmpresaUseCase;
+import com.easyinventory.empresa.application.usecase.ListarMinhasEmpresasUseCase;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/empresas")
+public class EmpresaController {
+
+    private final CriarEmpresaUseCase criarEmpresaUseCase;
+    private final ListarMinhasEmpresasUseCase listarMinhasEmpresasUseCase;
+
+    public EmpresaController(
+            CriarEmpresaUseCase criarEmpresaUseCase,
+            ListarMinhasEmpresasUseCase listarMinhasEmpresasUseCase
+    ) {
+        this.criarEmpresaUseCase = criarEmpresaUseCase;
+        this.listarMinhasEmpresasUseCase = listarMinhasEmpresasUseCase;
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<EmpresaResponse> criar(
+            @Valid @RequestBody CriarEmpresaRequest request,
+            Authentication authentication
+    ) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.status(HttpStatus.CREATED).body(criarEmpresaUseCase.executar(request, usuarioId));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<EmpresaResponse>> listarMinhas(Authentication authentication) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(listarMinhasEmpresasUseCase.executar(usuarioId));
+    }
+}
