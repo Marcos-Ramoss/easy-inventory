@@ -78,4 +78,21 @@ public class InventarioItem {
         this.etapaAtual = 1;
         this.status = StatusInventarioItem.EM_CONTAGEM;
     }
+
+    public void validarNaEtapa(int quantidade, short etapa, UUID usuarioId, OffsetDateTime instante) {
+        this.quantidadeValidada = quantidade;
+        this.etapaValidacao = etapa;
+        this.validadoPor = usuarioId;
+        this.validadoEm = instante;
+        this.status = StatusInventarioItem.VALIDADO;
+    }
+
+    public void enviarParaRecontagem(short proximaEtapa) {
+        this.etapaAtual = proximaEtapa;
+        this.status = StatusInventarioItem.RECONTAGEM;
+    }
+
+    public void enviarParaAnaliseSupervisor() {
+        this.status = StatusInventarioItem.ANALISE_SUPERVISOR;
+    }
 }

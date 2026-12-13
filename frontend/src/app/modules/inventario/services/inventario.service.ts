@@ -2,10 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   CriarInventarioPayload,
+  DivergenciaItemDto,
   ImportacaoConfirmacaoDto,
   ImportacaoPreviewDto,
   InventarioDetalheDto,
-  InventarioDto
+  InventarioDto,
+  InventarioItemDto,
+  ResolverExcecaoPayload
 } from '../models/inventario.models';
 import { InventarioRepository } from '../repositories/inventario.repository';
 
@@ -39,5 +42,21 @@ export class InventarioService {
     const formData = new FormData();
     formData.append('arquivo', arquivo);
     return this.inventarioRepository.confirmarImportacao(inventarioId, formData);
+  }
+
+  listarDivergencias(inventarioId: string): Observable<DivergenciaItemDto[]> {
+    return this.inventarioRepository.listarDivergencias(inventarioId);
+  }
+
+  resolverExcecao(
+    inventarioId: string,
+    itemId: string,
+    payload: ResolverExcecaoPayload
+  ): Observable<InventarioItemDto> {
+    return this.inventarioRepository.resolverExcecao(inventarioId, itemId, payload);
+  }
+
+  encerrar(inventarioId: string): Observable<InventarioDto> {
+    return this.inventarioRepository.encerrar(inventarioId);
   }
 }

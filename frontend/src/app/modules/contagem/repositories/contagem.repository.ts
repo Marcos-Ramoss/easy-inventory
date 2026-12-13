@@ -6,6 +6,7 @@ import {
   AtribuicaoDto,
   AtribuirContagemPayload,
   ContagemEtapaResumoDto,
+  FinalizarContagemDto,
   ItemContagemCegaDto,
   MinhaContagemDto,
   MovimentoContagemDto,
@@ -41,5 +42,9 @@ export class ContagemRepository {
 
   registrarMovimento(contagemId: string, payload: RegistrarMovimentoPayload): Observable<MovimentoContagemDto> {
     return this.http.post<MovimentoContagemDto>(`${this.baseUrl}/${contagemId}/movimentos`, payload);
+  }
+
+  finalizar(contagemId: string): Observable<FinalizarContagemDto> {
+    return this.http.post<FinalizarContagemDto>(`${this.baseUrl}/${contagemId}/finalizar`, {});
   }
 }

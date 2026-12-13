@@ -62,3 +62,22 @@ export interface ImportacaoConfirmacaoDto {
   hashArquivo: string;
   criadoEm: string;
 }
+
+export interface DivergenciaItemDto {
+  itemId: string;
+  descricao: string;
+  quantidadeOriginal: number;
+  contagem1: number | null;
+  contagem2: number | null;
+  contagem3: number | null;
+  quantidadeValidada: number | null;
+  diferenca: number | null;
+  etapaAtual: number | null;
+  etapaValidacao: number | null;
+  status: string;
+}
+
+export interface ResolverExcecaoPayload {
+  quantidadeValidada: number;
+  justificativa: string;
+}

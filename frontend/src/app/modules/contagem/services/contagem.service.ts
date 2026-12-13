@@ -4,6 +4,7 @@ import {
   AtribuicaoDto,
   AtribuirContagemPayload,
   ContagemEtapaResumoDto,
+  FinalizarContagemDto,
   ItemContagemCegaDto,
   MinhaContagemDto,
   MovimentoContagemDto,
@@ -50,5 +51,9 @@ export class ContagemService {
       quantidadeDelta,
       origem
     });
+  }
+
+  finalizar(contagemId: string): Observable<FinalizarContagemDto> {
+    return this.contagemRepository.finalizar(contagemId);
   }
 }

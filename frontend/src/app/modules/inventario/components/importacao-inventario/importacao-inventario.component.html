@@ -4,13 +4,15 @@
       <p-button icon="pi pi-arrow-left" [text]="true" routerLink="/inventarios" />
       <div>
         <h2 class="m-0 text-2xl font-bold text-900">{{ detalhe()?.resumo?.descricao ?? 'Inventário' }}</h2>
-        <span class="text-sm text-600">Importação de estoque esperado e publicação</span>
+        <span class="text-sm text-600">Importação, distribuição, reconciliação e fechamento</span>
       </div>
     </div>
 
     @if (detalhe(); as det) {
-      <div class="flex align-items-center gap-2">
-        <p-tag [value]="det.resumo.status" [severity]="det.resumo.status === 'PUBLICADO' ? 'success' : 'info'" />
+      <div class="flex align-items-center gap-2 flex-wrap">
+        <p-tag
+          [value]="det.resumo.status"
+          [severity]="det.resumo.status === 'ENCERRADO' || det.resumo.status === 'PUBLICADO' ? 'success' : 'info'" />
         @if (det.resumo.status === 'RASCUNHO') {
           <p-button
             label="Publicar inventário"
@@ -19,6 +21,14 @@
             [loading]="publicando()"
             [disabled]="det.itens.length === 0 || publicando()"
             (onClick)="publicar()" />
+        }
+        @if (podeEncerrar()) {
+          <p-button
+            label="Encerrar inventário"
+            icon="pi pi-check-circle"
+            severity="success"
+            [loading]="encerrando()"
+            (onClick)="encerrar()" />
         }
       </div>
     }
@@ -102,8 +112,8 @@
     </p-card>
   }
 
-  @if (detalhe()?.resumo?.status === 'PUBLICADO' || detalhe()?.resumo?.status === 'EM_CONTAGEM') {
-    <p-card header="Distribuir Contagem aos Operadores">
+  @if (detalhe()?.resumo?.status !== 'RASCUNHO') {
+    <p-card header="Etapas de Contagem">
       @if (etapasContagem().length === 0) {
         <p class="text-sm text-600 m-0">Nenhuma etapa de contagem aberta para este inventário.</p>
       } @else {
@@ -112,7 +122,7 @@
             <div class="flex justify-content-between align-items-center flex-wrap gap-3 p-3 surface-100 border-round">
               <div class="flex align-items-center gap-2 flex-wrap">
                 <span class="font-bold text-900">{{ etapa.numeroEtapa }}ª Contagem</span>
-                <p-tag [value]="etapa.status" severity="info" />
+                <p-tag [value]="etapa.status" [severity]="etapa.status === 'ENCERRADA' ? 'success' : 'info'" />
                 <p-tag [value]="'Atribuídos: ' + etapa.itensAtribuidos + '/' + etapa.totalItens" severity="warning" />
                 <p-tag [value]="'Contados: ' + etapa.itensContados + '/' + etapa.totalItens" severity="success" />
               </div>
@@ -126,19 +136,72 @@
                     optionValue="usuarioId"
                     placeholder="Selecione os usuários"
                     display="chip"
-                    [style]="{ minWidth: '16rem' }" />
+                    [style]="{ minWidth: '15rem' }" />
                   <p-button
                     label="Distribuir itens"
                     icon="pi pi-users"
                     [loading]="atribuindo()"
                     [disabled]="operadoresSelecionadosIds.length === 0 || atribuindo() || etapa.itensAtribuidos >= etapa.totalItens"
                     (onClick)="atribuirEtapa(etapa.contagemId)" />
+                  <p-button
+                    label="Finalizar etapa"
+                    icon="pi pi-flag-fill"
+                    severity="warning"
+                    [loading]="finalizando()"
+                    [disabled]="finalizando() || etapa.itensContados < etapa.totalItens || etapa.totalItens === 0"
+                    (onClick)="finalizarEtapa(etapa.contagemId)" />
                 </div>
               }
             </div>
           }
         </div>
       }
+    </p-card>
+
+    <p-card header="Reconciliação e Divergências">
+      <p-table [value]="divergencias()" [tableStyle]="{ 'min-width': '50rem' }" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Produto</th>
+            <th>Esperado</th>
+            <th>C1</th>
+            <th>C2</th>
+            <th>C3</th>
+            <th>Validado</th>
+            <th>Diferença</th>
+            <th>Status</th>
+            <th>Ação</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-item>
+          <tr>
+            <td class="font-medium">{{ item.descricao }}</td>
+            <td>{{ item.quantidadeOriginal }}</td>
+            <td>{{ item.contagem1 ?? '—' }}</td>
+            <td>{{ item.contagem2 ?? '—' }}</td>
+            <td>{{ item.contagem3 ?? '—' }}</td>
+            <td class="font-bold">{{ item.quantidadeValidada ?? '—' }}</td>
+            <td [class.text-red-600]="item.diferenca !== null && item.diferenca !== 0" class="font-semibold">
+              {{ item.diferenca === null ? '—' : (item.diferenca > 0 ? '+' + item.diferenca : item.diferenca) }}
+            </td>
+            <td>
+              <p-tag [value]="item.status" [severity]="severidadeItem(item.status)" />
+            </td>
+            <td>
+              @if (item.status === 'ANALISE_SUPERVISOR') {
+                <p-button
+                  label="Resolver"
+                  icon="pi pi-pencil"
+                  size="small"
+                  severity="warning"
+                  (onClick)="abrirModalExcecao(item)" />
+              } @else {
+                <span class="text-500 text-sm">—</span>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
     </p-card>
   }
 
@@ -157,16 +220,52 @@
           <td class="font-medium">{{ item.descricaoSnapshot }}</td>
           <td>{{ item.quantidadeOriginal }}</td>
           <td>{{ item.etapaAtual ?? '—' }}</td>
-          <td><p-tag [value]="item.status" severity="info" /></td>
+          <td><p-tag [value]="item.status" [severity]="severidadeItem(item.status)" /></td>
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
           <td colspan="4" class="text-center text-600 py-4">
-            Nenhum item importado ainda. Selecione uma planilha .xlsx acima.
+            Nenhum item importado ainda. Selecione uma planilha acima.
           </td>
         </tr>
       </ng-template>
     </p-table>
   </p-card>
 </div>
+
+<p-dialog
+  header="Resolver Exceção (3 contagens distintas)"
+  [(visible)]="modalExcecaoVisivel"
+  [modal]="true"
+  [style]="{ width: '460px', maxWidth: '95vw' }">
+  @if (itemExcecaoSelecionado(); as exc) {
+    <div class="flex flex-column gap-3 pt-2">
+      <div class="surface-100 border-round p-3 text-sm">
+        <div class="font-bold text-900 mb-1">{{ exc.descricao }}</div>
+        <div>Esperado: <strong>{{ exc.quantidadeOriginal }}</strong> · C1: <strong>{{ exc.contagem1 ?? '—' }}</strong> · C2: <strong>{{ exc.contagem2 ?? '—' }}</strong> · C3: <strong>{{ exc.contagem3 ?? '—' }}</strong></div>
+      </div>
+
+      <div class="flex flex-column gap-2">
+        <label for="qtdValidada" class="font-medium text-sm">Quantidade validada</label>
+        <input id="qtdValidada" type="number" min="0" pInputText [(ngModel)]="quantidadeExcecao" class="w-full" />
+      </div>
+
+      <div class="flex flex-column gap-2">
+        <label for="justificativa" class="font-medium text-sm">Justificativa obrigatória</label>
+        <textarea id="justificativa" rows="3" pInputTextarea [(ngModel)]="justificativaExcecao" class="w-full" placeholder="Descreva o motivo da decisão após investigação"></textarea>
+      </div>
+
+      <div class="flex justify-content-end gap-2 mt-2">
+        <p-button label="Cancelar" [text]="true" severity="secondary" (onClick)="modalExcecaoVisivel = false" />
+        <p-button
+          label="Aprovar quantidade"
+          icon="pi pi-check"
+          severity="success"
+          [loading]="resolvendoExcecao()"
+          [disabled]="!justificativaExcecao.trim() || quantidadeExcecao === null || quantidadeExcecao < 0 || resolvendoExcecao()"
+          (onClick)="confirmarResolucaoExcecao()" />
+      </div>
+    </div>
+  }
+</p-dialog>

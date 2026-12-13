@@ -3,6 +3,7 @@ package com.easyinventory.contagem.application.validator;
 import com.easyinventory.contagem.domain.exception.ContagemEtapaFechadaException;
 import com.easyinventory.contagem.domain.exception.ContagemNaoEncontradaException;
 import com.easyinventory.contagem.domain.exception.ItemForaDaAtribuicaoException;
+import com.easyinventory.contagem.domain.exception.ItensPendentesContagemException;
 import com.easyinventory.contagem.domain.exception.QuantidadeInvalidaException;
 import com.easyinventory.contagem.domain.model.Atribuicao;
 import com.easyinventory.contagem.domain.model.Contagem;
@@ -14,6 +15,7 @@ import com.easyinventory.contagem.infrastructure.repository.ContagemItemReposito
 import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -70,5 +72,17 @@ public class ValidatorContagem {
             throw new QuantidadeInvalidaException("A quantidade contada não pode ser negativa.");
         }
         return nova;
+    }
+
+    public void validarTodosItensContados(List<ContagemItem> itens) {
+        if (itens.isEmpty()) {
+            throw new ItensPendentesContagemException("Esta etapa não possui itens para finalizar.");
+        }
+        long naoContados = itens.stream().filter(i -> i.getQuantidadeContada() == null).count();
+        if (naoContados > 0) {
+            throw new ItensPendentesContagemException(
+                    "Existem " + naoContados + " item(ns) ainda não contado(s). Registre a quantidade ou confirme zero antes de finalizar."
+            );
+        }
     }
 }

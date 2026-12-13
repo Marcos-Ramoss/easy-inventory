@@ -1,12 +1,18 @@
 package com.easyinventory.inventario.api.controller;
 
 import com.easyinventory.inventario.api.dto.CriarInventarioRequest;
+import com.easyinventory.inventario.api.dto.DivergenciaItemResponse;
 import com.easyinventory.inventario.api.dto.InventarioDetalheResponse;
+import com.easyinventory.inventario.api.dto.InventarioItemResponse;
 import com.easyinventory.inventario.api.dto.InventarioResponse;
+import com.easyinventory.inventario.api.dto.ResolverExcecaoRequest;
 import com.easyinventory.inventario.application.usecase.CriarInventarioUseCase;
 import com.easyinventory.inventario.application.usecase.DetalharInventarioUseCase;
+import com.easyinventory.inventario.application.usecase.EncerrarInventarioUseCase;
+import com.easyinventory.inventario.application.usecase.ListarDivergenciasUseCase;
 import com.easyinventory.inventario.application.usecase.ListarInventariosUseCase;
 import com.easyinventory.inventario.application.usecase.PublicarInventarioUseCase;
+import com.easyinventory.inventario.application.usecase.ResolverExcecaoItemUseCase;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,17 +37,26 @@ public class InventarioController {
     private final ListarInventariosUseCase listarInventariosUseCase;
     private final DetalharInventarioUseCase detalharInventarioUseCase;
     private final PublicarInventarioUseCase publicarInventarioUseCase;
+    private final ListarDivergenciasUseCase listarDivergenciasUseCase;
+    private final ResolverExcecaoItemUseCase resolverExcecaoItemUseCase;
+    private final EncerrarInventarioUseCase encerrarInventarioUseCase;
 
     public InventarioController(
             CriarInventarioUseCase criarInventarioUseCase,
             ListarInventariosUseCase listarInventariosUseCase,
             DetalharInventarioUseCase detalharInventarioUseCase,
-            PublicarInventarioUseCase publicarInventarioUseCase
+            PublicarInventarioUseCase publicarInventarioUseCase,
+            ListarDivergenciasUseCase listarDivergenciasUseCase,
+            ResolverExcecaoItemUseCase resolverExcecaoItemUseCase,
+            EncerrarInventarioUseCase encerrarInventarioUseCase
     ) {
         this.criarInventarioUseCase = criarInventarioUseCase;
         this.listarInventariosUseCase = listarInventariosUseCase;
         this.detalharInventarioUseCase = detalharInventarioUseCase;
         this.publicarInventarioUseCase = publicarInventarioUseCase;
+        this.listarDivergenciasUseCase = listarDivergenciasUseCase;
+        this.resolverExcecaoItemUseCase = resolverExcecaoItemUseCase;
+        this.encerrarInventarioUseCase = encerrarInventarioUseCase;
     }
 
     @PostMapping
@@ -82,5 +97,37 @@ public class InventarioController {
     ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
         return ResponseEntity.ok(publicarInventarioUseCase.executar(id, usuarioId));
+    }
+
+    @GetMapping("/{id}/divergencias")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    public ResponseEntity<List<DivergenciaItemResponse>> divergencias(
+            @PathVariable UUID id,
+            Authentication authentication
+    ) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(listarDivergenciasUseCase.executar(id, usuarioId));
+    }
+
+    @PostMapping("/{id}/itens/{itemId}/resolver-excecao")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    public ResponseEntity<InventarioItemResponse> resolverExcecao(
+            @PathVariable UUID id,
+            @PathVariable UUID itemId,
+            @Valid @RequestBody ResolverExcecaoRequest request,
+            Authentication authentication
+    ) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(resolverExcecaoItemUseCase.executar(id, itemId, request, usuarioId));
+    }
+
+    @PostMapping("/{id}/encerrar")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    public ResponseEntity<InventarioResponse> encerrar(
+            @PathVariable UUID id,
+            Authentication authentication
+    ) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(encerrarInventarioUseCase.executar(id, usuarioId));
     }
 }

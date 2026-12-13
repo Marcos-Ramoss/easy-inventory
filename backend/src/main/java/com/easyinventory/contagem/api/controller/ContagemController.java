@@ -4,12 +4,14 @@ import com.easyinventory.contagem.api.dto.AtribuicaoResponse;
 import com.easyinventory.contagem.api.dto.AtribuirContagemRequest;
 import com.easyinventory.contagem.api.dto.AtribuirMultiplosOperadoresRequest;
 import com.easyinventory.contagem.api.dto.ContagemEtapaResumoResponse;
+import com.easyinventory.contagem.api.dto.FinalizarContagemResponse;
 import com.easyinventory.contagem.api.dto.ItemContagemCegaResponse;
 import com.easyinventory.contagem.api.dto.MinhaContagemResponse;
 import com.easyinventory.contagem.api.dto.MovimentoContagemResponse;
 import com.easyinventory.contagem.api.dto.RegistrarMovimentoRequest;
 import com.easyinventory.contagem.application.usecase.AtribuirContagemUseCase;
 import com.easyinventory.contagem.application.usecase.AtribuirMultiplosOperadoresUseCase;
+import com.easyinventory.contagem.application.usecase.FinalizarContagemUseCase;
 import com.easyinventory.contagem.application.usecase.ListarContagensDoInventarioUseCase;
 import com.easyinventory.contagem.application.usecase.ListarItensContagemCegaUseCase;
 import com.easyinventory.contagem.application.usecase.ListarMinhasContagensUseCase;
@@ -40,6 +42,7 @@ public class ContagemController {
     private final ListarMinhasContagensUseCase listarMinhasContagensUseCase;
     private final ListarItensContagemCegaUseCase listarItensContagemCegaUseCase;
     private final RegistrarMovimentoContagemUseCase registrarMovimentoContagemUseCase;
+    private final FinalizarContagemUseCase finalizarContagemUseCase;
 
     public ContagemController(
             ListarContagensDoInventarioUseCase listarContagensDoInventarioUseCase,
@@ -47,7 +50,8 @@ public class ContagemController {
             AtribuirMultiplosOperadoresUseCase atribuirMultiplosOperadoresUseCase,
             ListarMinhasContagensUseCase listarMinhasContagensUseCase,
             ListarItensContagemCegaUseCase listarItensContagemCegaUseCase,
-            RegistrarMovimentoContagemUseCase registrarMovimentoContagemUseCase
+            RegistrarMovimentoContagemUseCase registrarMovimentoContagemUseCase,
+            FinalizarContagemUseCase finalizarContagemUseCase
     ) {
         this.listarContagensDoInventarioUseCase = listarContagensDoInventarioUseCase;
         this.atribuirContagemUseCase = atribuirContagemUseCase;
@@ -55,14 +59,14 @@ public class ContagemController {
         this.listarMinhasContagensUseCase = listarMinhasContagensUseCase;
         this.listarItensContagemCegaUseCase = listarItensContagemCegaUseCase;
         this.registrarMovimentoContagemUseCase = registrarMovimentoContagemUseCase;
+        this.finalizarContagemUseCase = finalizarContagemUseCase;
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
     public ResponseEntity<List<ContagemEtapaResumoResponse>> listarPorInventario(
             @RequestParam UUID inventarioId,
-            Authentication authentication
-    ) {
+            Authentication authentication) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
         return ResponseEntity.ok(listarContagensDoInventarioUseCase.executar(inventarioId, usuarioId));
     }
@@ -72,8 +76,7 @@ public class ContagemController {
     public ResponseEntity<AtribuicaoResponse> atribuir(
             @PathVariable UUID contagemId,
             @Valid @RequestBody AtribuirContagemRequest request,
-            Authentication authentication
-    ) {
+            Authentication authentication) {
         UUID solicitanteId = (UUID) authentication.getPrincipal();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(atribuirContagemUseCase.executar(contagemId, request, solicitanteId));
@@ -84,8 +87,7 @@ public class ContagemController {
     public ResponseEntity<List<AtribuicaoResponse>> atribuirEmLote(
             @PathVariable UUID contagemId,
             @Valid @RequestBody AtribuirMultiplosOperadoresRequest request,
-            Authentication authentication
-    ) {
+            Authentication authentication) {
         UUID solicitanteId = (UUID) authentication.getPrincipal();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(atribuirMultiplosOperadoresUseCase.executar(contagemId, request, solicitanteId));
@@ -100,8 +102,7 @@ public class ContagemController {
     @GetMapping("/{contagemId}/itens")
     public ResponseEntity<List<ItemContagemCegaResponse>> listarItensCegos(
             @PathVariable UUID contagemId,
-            Authentication authentication
-    ) {
+            Authentication authentication) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
         return ResponseEntity.ok(listarItensContagemCegaUseCase.executar(contagemId, usuarioId));
     }
@@ -110,9 +111,17 @@ public class ContagemController {
     public ResponseEntity<MovimentoContagemResponse> registrarMovimento(
             @PathVariable UUID contagemId,
             @Valid @RequestBody RegistrarMovimentoRequest request,
-            Authentication authentication
-    ) {
+            Authentication authentication) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
         return ResponseEntity.ok(registrarMovimentoContagemUseCase.executar(contagemId, request, usuarioId));
+    }
+
+    @PostMapping("/{contagemId}/finalizar")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    public ResponseEntity<FinalizarContagemResponse> finalizar(
+            @PathVariable UUID contagemId,
+            Authentication authentication) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(finalizarContagemUseCase.executar(contagemId, usuarioId));
     }
 }

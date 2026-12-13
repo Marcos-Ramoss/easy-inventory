@@ -64,3 +64,12 @@ export interface MovimentoContagemDto {
   statusItem: string;
   idempotenteRepetido: boolean;
 }
+
+export interface FinalizarContagemDto {
+  contagemId: string;
+  etapaFinalizada: number;
+  itensValidados: number;
+  itensEnviadosRecontagem: number;
+  itensAnaliseSupervisor: number;
+  proximaEtapaCriada: number | null;
+}

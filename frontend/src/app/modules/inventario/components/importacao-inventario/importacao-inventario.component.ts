@@ -1,10 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { DialogModule } from 'primeng/dialog';
 import { FileSelectEvent, FileUploadModule } from 'primeng/fileupload';
+import { InputTextModule } from 'primeng/inputtext';
+import { InputTextareaModule } from 'primeng/inputtextarea';
 import { MessageModule } from 'primeng/message';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TableModule } from 'primeng/table';
@@ -13,7 +16,11 @@ import { ContagemEtapaResumoDto } from '../../../contagem/models/contagem.models
 import { ContagemService } from '../../../contagem/services/contagem.service';
 import { UsuarioEmpresaDto } from '../../../empresa/models/empresa.models';
 import { EmpresaService } from '../../../empresa/services/empresa.service';
-import { ImportacaoPreviewDto, InventarioDetalheDto } from '../../models/inventario.models';
+import {
+  DivergenciaItemDto,
+  ImportacaoPreviewDto,
+  InventarioDetalheDto
+} from '../../models/inventario.models';
 import { InventarioService } from '../../services/inventario.service';
 
 @Component({
@@ -25,6 +32,9 @@ import { InventarioService } from '../../services/inventario.service';
     RouterLink,
     CardModule,
     ButtonModule,
+    DialogModule,
+    InputTextModule,
+    InputTextareaModule,
     MultiSelectModule,
     TagModule,
     TableModule,
@@ -44,13 +54,31 @@ export class ImportacaoInventarioComponent implements OnInit {
   readonly preview = signal<ImportacaoPreviewDto | null>(null);
   readonly etapasContagem = signal<ContagemEtapaResumoDto[]>([]);
   readonly operadores = signal<UsuarioEmpresaDto[]>([]);
+  readonly divergencias = signal<DivergenciaItemDto[]>([]);
+  readonly itemExcecaoSelecionado = signal<DivergenciaItemDto | null>(null);
+
   readonly confirmando = signal(false);
   readonly publicando = signal(false);
   readonly atribuindo = signal(false);
+  readonly finalizando = signal(false);
+  readonly resolvendoExcecao = signal(false);
+  readonly encerrando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly mensagemSucesso = signal<string | null>(null);
 
+  readonly podeEncerrar = computed(() => {
+    const det = this.detalhe();
+    if (!det || det.resumo.status === 'RASCUNHO' || det.resumo.status === 'ENCERRADO') {
+      return false;
+    }
+    return det.itens.length > 0 && det.itens.every((i) => i.status === 'VALIDADO');
+  });
+
   operadoresSelecionadosIds: string[] = [];
+  modalExcecaoVisivel = false;
+  quantidadeExcecao: number | null = 0;
+  justificativaExcecao = '';
+
   private inventarioId = '';
   private arquivoSelecionado: File | null = null;
 
@@ -64,22 +92,23 @@ export class ImportacaoInventarioComponent implements OnInit {
     this.inventarioService.detalhar(this.inventarioId).subscribe({
       next: (det) => {
         this.detalhe.set(det);
-        if (det.resumo.status === 'PUBLICADO' || det.resumo.status === 'EM_CONTAGEM') {
-          this.carregarContagensEOperadores(det.resumo.empresaId);
+        if (det.resumo.status !== 'RASCUNHO') {
+          this.carregarOperacao(det.resumo.empresaId);
         }
       },
       error: () => this.erro.set('Não foi possível carregar os detalhes do inventário.')
     });
   }
 
-  carregarContagensEOperadores(empresaId: string): void {
+  carregarOperacao(empresaId: string): void {
     this.contagemService.listarPorInventario(this.inventarioId).subscribe({
       next: (etapas) => this.etapasContagem.set(etapas)
     });
     this.empresaService.listarUsuarios(empresaId).subscribe({
-      next: (usuarios) => {
-        this.operadores.set(usuarios);
-      }
+      next: (usuarios) => this.operadores.set(usuarios)
+    });
+    this.inventarioService.listarDivergencias(this.inventarioId).subscribe({
+      next: (lista) => this.divergencias.set(lista)
     });
   }
 
@@ -145,12 +174,96 @@ export class ImportacaoInventarioComponent implements OnInit {
         this.mensagemSucesso.set(`${total} itens distribuídos entre ${res.length} usuário(s) com sucesso.`);
         this.operadoresSelecionadosIds = [];
         const empresaId = this.detalhe()?.resumo.empresaId;
-        if (empresaId) this.carregarContagensEOperadores(empresaId);
+        if (empresaId) this.carregarOperacao(empresaId);
       },
       error: (err) => {
         this.atribuindo.set(false);
         this.erro.set(err?.error?.message ?? 'Erro ao distribuir contagem.');
       }
     });
+  }
+
+  finalizarEtapa(contagemId: string): void {
+    this.finalizando.set(true);
+    this.erro.set(null);
+
+    this.contagemService.finalizar(contagemId).subscribe({
+      next: (res) => {
+        this.finalizando.set(false);
+        this.mensagemSucesso.set(
+          `${res.etapaFinalizada}ª etapa finalizada: ${res.itensValidados} validado(s), ` +
+          `${res.itensEnviadosRecontagem} enviado(s) para recontagem, ` +
+          `${res.itensAnaliseSupervisor} para análise do supervisor.`
+        );
+        this.carregarDetalhe();
+      },
+      error: (err) => {
+        this.finalizando.set(false);
+        this.erro.set(err?.error?.message ?? 'Erro ao finalizar etapa.');
+      }
+    });
+  }
+
+  abrirModalExcecao(item: DivergenciaItemDto): void {
+    this.itemExcecaoSelecionado.set(item);
+    this.quantidadeExcecao = item.contagem3 ?? item.contagem2 ?? item.contagem1 ?? 0;
+    this.justificativaExcecao = '';
+    this.modalExcecaoVisivel = true;
+  }
+
+  confirmarResolucaoExcecao(): void {
+    const item = this.itemExcecaoSelecionado();
+    if (!item || this.quantidadeExcecao === null || !this.justificativaExcecao.trim()) return;
+
+    this.resolvendoExcecao.set(true);
+    this.erro.set(null);
+
+    this.inventarioService
+      .resolverExcecao(this.inventarioId, item.itemId, {
+        quantidadeValidada: this.quantidadeExcecao,
+        justificativa: this.justificativaExcecao.trim()
+      })
+      .subscribe({
+        next: () => {
+          this.resolvendoExcecao.set(false);
+          this.modalExcecaoVisivel = false;
+          this.mensagemSucesso.set(`Exceção do item "${item.descricao}" aprovada e auditada.`);
+          this.carregarDetalhe();
+        },
+        error: (err) => {
+          this.resolvendoExcecao.set(false);
+          this.erro.set(err?.error?.message ?? 'Erro ao resolver exceção.');
+        }
+      });
+  }
+
+  encerrar(): void {
+    this.encerrando.set(true);
+    this.erro.set(null);
+
+    this.inventarioService.encerrar(this.inventarioId).subscribe({
+      next: () => {
+        this.encerrando.set(false);
+        this.mensagemSucesso.set('Inventário encerrado com sucesso! Todos os itens estão validados.');
+        this.carregarDetalhe();
+      },
+      error: (err) => {
+        this.encerrando.set(false);
+        this.erro.set(err?.error?.message ?? 'Erro ao encerrar inventário.');
+      }
+    });
+  }
+
+  severidadeItem(status: string): 'success' | 'warning' | 'danger' | 'info' {
+    switch (status) {
+      case 'VALIDADO':
+        return 'success';
+      case 'RECONTAGEM':
+        return 'warning';
+      case 'ANALISE_SUPERVISOR':
+        return 'danger';
+      default:
+        return 'info';
+    }
   }
 }

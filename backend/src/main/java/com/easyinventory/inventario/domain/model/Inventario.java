@@ -75,4 +75,9 @@ public class Inventario {
         this.status = StatusInventario.PUBLICADO;
         this.publicadoEm = instante;
     }
+
+    public void encerrar(OffsetDateTime instante) {
+        this.status = StatusInventario.ENCERRADO;
+        this.encerradoEm = instante;
+    }
 }
