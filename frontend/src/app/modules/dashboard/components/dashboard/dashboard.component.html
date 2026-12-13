@@ -1,58 +1,113 @@
 <div class="flex flex-column gap-4">
-  <div class="flex justify-content-between align-items-center flex-wrap gap-2">
+  <div class="flex justify-content-between align-items-center flex-wrap gap-3">
     <div>
       <h2 class="m-0 text-2xl font-bold text-900">Dashboard de Inventário</h2>
-      <span class="text-sm text-600">Visão consolidada do ciclo em andamento</span>
+      <span class="text-sm text-600">Indicadores em tempo real da empresa</span>
     </div>
-    <p-tag value="INV-0001 · 2ª contagem" severity="info" />
-  </div>
 
-  <div class="grid">
-    <div class="col-12 sm:col-6 lg:col-3">
-      <p-card styleClass="h-full">
-        <span class="text-500 text-sm font-medium">Itens previstos</span>
-        <div class="text-3xl font-bold text-900 mt-2">5</div>
-      </p-card>
-    </div>
-    <div class="col-12 sm:col-6 lg:col-3">
-      <p-card styleClass="h-full">
-        <span class="text-500 text-sm font-medium">Validados</span>
-        <div class="text-3xl font-bold text-green-600 mt-2">3</div>
-      </p-card>
-    </div>
-    <div class="col-12 sm:col-6 lg:col-3">
-      <p-card styleClass="h-full">
-        <span class="text-500 text-sm font-medium">Pendentes</span>
-        <div class="text-3xl font-bold text-orange-500 mt-2">2</div>
-      </p-card>
-    </div>
-    <div class="col-12 sm:col-6 lg:col-3">
-      <p-card styleClass="h-full">
-        <span class="text-500 text-sm font-medium">Progresso</span>
-        <div class="text-3xl font-bold text-primary mt-2 mb-2">60%</div>
-        <p-progressBar [value]="60" [showValue]="false" styleClass="h-1rem" />
-      </p-card>
+    <div class="flex align-items-center gap-2 flex-wrap">
+      <p-dropdown
+        [options]="empresas()"
+        [(ngModel)]="empresaSelecionadaId"
+        optionLabel="nome"
+        optionValue="id"
+        placeholder="Selecione a empresa"
+        (onChange)="carregarResumo($event.value)" />
+      @if (resumo(); as r) {
+        <p-tag [value]="'Acuracidade: ' + r.acuracidadePercentual + '%'" severity="info" />
+      }
     </div>
   </div>
 
-  <p-card header="Acompanhamento de Itens">
-    <p-table [value]="itensExemplo" [tableStyle]="{ 'min-width': '36rem' }" styleClass="p-datatable-sm">
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Produto</th>
-          <th>Etapa</th>
-          <th>Responsável</th>
-          <th>Situação</th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-item>
-        <tr>
-          <td class="font-medium">{{ item.produto }}</td>
-          <td>{{ item.etapa }}</td>
-          <td>{{ item.responsavel }}</td>
-          <td><p-tag [value]="item.situacao" [severity]="item.severidade" /></td>
-        </tr>
-      </ng-template>
-    </p-table>
-  </p-card>
+  @if (erro()) {
+    <p-message severity="error" [text]="erro()!" styleClass="w-full" />
+  }
+
+  @if (carregando()) {
+    <div class="grid">
+      @for (s of [1, 2, 3, 4]; track s) {
+        <div class="col-12 sm:col-6 lg:col-3">
+          <p-card><p-skeleton height="4.5rem" /></p-card>
+        </div>
+      }
+    </div>
+  } @else {
+    @if (resumo(); as r) {
+      <div class="grid">
+        <div class="col-12 sm:col-6 lg:col-3">
+          <p-card styleClass="h-full">
+            <span class="text-500 text-sm font-medium">Itens previstos</span>
+            <div class="text-3xl font-bold text-900 mt-2">{{ r.totalItensPrevistos }}</div>
+            <span class="text-xs text-500">{{ r.inventariosAtivos }} ativo(s) · {{ r.inventariosEncerrados }} encerrado(s)</span>
+          </p-card>
+        </div>
+        <div class="col-12 sm:col-6 lg:col-3">
+          <p-card styleClass="h-full">
+            <span class="text-500 text-sm font-medium">Validados</span>
+            <div class="text-3xl font-bold text-green-600 mt-2">{{ r.itensValidados }}</div>
+            <span class="text-xs text-500">Pendentes: {{ r.itensPendentes }}</span>
+          </p-card>
+        </div>
+        <div class="col-12 sm:col-6 lg:col-3">
+          <p-card styleClass="h-full">
+            <span class="text-500 text-sm font-medium">Faltas / Sobras (unid.)</span>
+            <div class="flex align-items-baseline gap-3 mt-2">
+              <span class="text-2xl font-bold text-red-600">-{{ r.totalFaltas }}</span>
+              <span class="text-2xl font-bold text-blue-600">+{{ r.totalSobras }}</span>
+            </div>
+            <span class="text-xs text-500">Separadas sem compensação</span>
+          </p-card>
+        </div>
+        <div class="col-12 sm:col-6 lg:col-3">
+          <p-card styleClass="h-full">
+            <span class="text-500 text-sm font-medium">Progresso</span>
+            <div class="text-3xl font-bold text-primary mt-2 mb-2">{{ r.progressoPercentual }}%</div>
+            <p-progressBar [value]="r.progressoPercentual" [showValue]="false" styleClass="h-1rem" />
+          </p-card>
+        </div>
+      </div>
+
+      <p-card header="Acompanhamento de Itens" styleClass="hidden md:block">
+        <p-table [value]="r.itensRecentes" [tableStyle]="{ 'min-width': '40rem' }" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Inventário</th>
+              <th>Produto</th>
+              <th>Etapa</th>
+              <th>Situação</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-item>
+            <tr>
+              <td class="text-700">{{ item.inventarioDescricao }}</td>
+              <td class="font-medium">{{ item.produto }}</td>
+              <td>{{ item.etapaAtual ? item.etapaAtual + 'ª Contagem' : '—' }}</td>
+              <td><p-tag [value]="item.status" [severity]="severidade(item.status)" /></td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="4" class="text-center text-600 py-4">
+                Nenhum item encontrado ainda. Crie um inventário e importe uma planilha.
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </p-card>
+
+      <div class="flex flex-column gap-2 md:hidden">
+        @for (item of r.itensRecentes; track item.inventarioId + item.produto) {
+          <p-card>
+            <div class="flex justify-content-between align-items-center gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold text-900 white-space-nowrap overflow-hidden text-overflow-ellipsis">{{ item.produto }}</div>
+                <div class="text-xs text-500">{{ item.inventarioDescricao }}</div>
+              </div>
+              <p-tag [value]="item.status" [severity]="severidade(item.status)" />
+            </div>
+          </p-card>
+        }
+      </div>
+    }
+  }
 </div>

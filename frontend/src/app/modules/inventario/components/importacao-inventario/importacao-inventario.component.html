@@ -22,6 +22,15 @@
             [disabled]="det.itens.length === 0 || publicando()"
             (onClick)="publicar()" />
         }
+        @if (det.resumo.status !== 'RASCUNHO') {
+          <p-button
+            label="Exportar Excel"
+            icon="pi pi-file-excel"
+            [outlined]="true"
+            severity="success"
+            [loading]="exportando()"
+            (onClick)="exportarExcel()" />
+        }
         @if (podeEncerrar()) {
           <p-button
             label="Encerrar inventário"

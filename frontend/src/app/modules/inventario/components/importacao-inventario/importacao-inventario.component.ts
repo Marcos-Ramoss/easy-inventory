@@ -63,6 +63,7 @@ export class ImportacaoInventarioComponent implements OnInit {
   readonly finalizando = signal(false);
   readonly resolvendoExcecao = signal(false);
   readonly encerrando = signal(false);
+  readonly exportando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly mensagemSucesso = signal<string | null>(null);
 
@@ -250,6 +251,27 @@ export class ImportacaoInventarioComponent implements OnInit {
       error: (err) => {
         this.encerrando.set(false);
         this.erro.set(err?.error?.message ?? 'Erro ao encerrar inventário.');
+      }
+    });
+  }
+
+  exportarExcel(): void {
+    this.exportando.set(true);
+    this.erro.set(null);
+
+    this.inventarioService.exportarRelatorioXlsx(this.inventarioId).subscribe({
+      next: (blob) => {
+        this.exportando.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `resultado-inventario-${this.inventarioId.slice(0, 8)}.xlsx`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => {
+        this.exportando.set(false);
+        this.erro.set('Erro ao exportar relatório Excel.');
       }
     });
   }

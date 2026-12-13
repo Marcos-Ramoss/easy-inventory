@@ -59,4 +59,8 @@ export class InventarioService {
   encerrar(inventarioId: string): Observable<InventarioDto> {
     return this.inventarioRepository.encerrar(inventarioId);
   }
+
+  exportarRelatorioXlsx(inventarioId: string): Observable<Blob> {
+    return this.inventarioRepository.exportarRelatorioXlsx(inventarioId);
+  }
 }

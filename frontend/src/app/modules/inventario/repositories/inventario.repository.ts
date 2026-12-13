@@ -68,4 +68,10 @@ export class InventarioRepository {
   encerrar(inventarioId: string): Observable<InventarioDto> {
     return this.http.post<InventarioDto>(`${this.baseUrl}/${inventarioId}/encerrar`, {});
   }
+
+  exportarRelatorioXlsx(inventarioId: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${inventarioId}/relatorios/resultado.xlsx`, {
+      responseType: 'blob'
+    });
+  }
 }
