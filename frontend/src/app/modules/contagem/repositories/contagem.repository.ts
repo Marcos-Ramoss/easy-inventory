@@ -27,6 +27,10 @@ export class ContagemRepository {
     return this.http.post<AtribuicaoDto>(`${this.baseUrl}/${contagemId}/atribuicoes`, payload);
   }
 
+  atribuirEmLote(contagemId: string, usuarioIds: string[]): Observable<AtribuicaoDto[]> {
+    return this.http.post<AtribuicaoDto[]>(`${this.baseUrl}/${contagemId}/atribuicoes/lote`, { usuarioIds });
+  }
+
   minhas(): Observable<MinhaContagemDto[]> {
     return this.http.get<MinhaContagemDto[]>(`${this.baseUrl}/minhas`);
   }

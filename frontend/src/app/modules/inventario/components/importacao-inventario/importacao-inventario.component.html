@@ -119,17 +119,19 @@
 
               @if (etapa.status !== 'ENCERRADA') {
                 <div class="flex align-items-center gap-2 flex-wrap">
-                  <p-dropdown
+                  <p-multiSelect
                     [options]="operadores()"
-                    [(ngModel)]="operadorSelecionadoId"
+                    [(ngModel)]="operadoresSelecionadosIds"
                     optionLabel="nome"
                     optionValue="usuarioId"
-                    placeholder="Selecione o operador" />
+                    placeholder="Selecione os usuários"
+                    display="chip"
+                    [style]="{ minWidth: '16rem' }" />
                   <p-button
-                    label="Atribuir itens"
-                    icon="pi pi-user-plus"
+                    label="Distribuir itens"
+                    icon="pi pi-users"
                     [loading]="atribuindo()"
-                    [disabled]="!operadorSelecionadoId || atribuindo() || etapa.itensAtribuidos >= etapa.totalItens"
+                    [disabled]="operadoresSelecionadosIds.length === 0 || atribuindo() || etapa.itensAtribuidos >= etapa.totalItens"
                     (onClick)="atribuirEtapa(etapa.contagemId)" />
                 </div>
               }

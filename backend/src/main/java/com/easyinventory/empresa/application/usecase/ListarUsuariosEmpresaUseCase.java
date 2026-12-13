@@ -2,6 +2,7 @@ package com.easyinventory.empresa.application.usecase;
 
 import com.easyinventory.auth.infrastructure.repository.UsuarioRepository;
 import com.easyinventory.empresa.api.dto.UsuarioEmpresaResponse;
+import com.easyinventory.empresa.application.mapper.EmpresaMapper;
 import com.easyinventory.empresa.application.validator.ValidatorEmpresa;
 import com.easyinventory.empresa.domain.model.EmpresaUsuario;
 import com.easyinventory.empresa.infrastructure.repository.EmpresaUsuarioRepository;
@@ -17,15 +18,18 @@ public class ListarUsuariosEmpresaUseCase {
     private final ValidatorEmpresa validatorEmpresa;
     private final EmpresaUsuarioRepository empresaUsuarioRepository;
     private final UsuarioRepository usuarioRepository;
+    private final EmpresaMapper empresaMapper;
 
     public ListarUsuariosEmpresaUseCase(
             ValidatorEmpresa validatorEmpresa,
             EmpresaUsuarioRepository empresaUsuarioRepository,
-            UsuarioRepository usuarioRepository
+            UsuarioRepository usuarioRepository,
+            EmpresaMapper empresaMapper
     ) {
         this.validatorEmpresa = validatorEmpresa;
         this.empresaUsuarioRepository = empresaUsuarioRepository;
         this.usuarioRepository = usuarioRepository;
+        this.empresaMapper = empresaMapper;
     }
 
     @Transactional(readOnly = true)
@@ -38,7 +42,7 @@ public class ListarUsuariosEmpresaUseCase {
 
     private UsuarioEmpresaResponse mapearUsuario(EmpresaUsuario vinculo) {
         return usuarioRepository.findById(vinculo.getUsuarioId())
-                .map(u -> new UsuarioEmpresaResponse(u.getId(), u.getNome(), u.getEmail(), vinculo.getPerfil().name()))
+                .map(u -> empresaMapper.toUsuarioEmpresaResponse(u, vinculo.getPerfil()))
                 .orElseThrow();
     }
 }

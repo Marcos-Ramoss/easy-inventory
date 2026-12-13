@@ -1,9 +1,11 @@
 package com.easyinventory.empresa.api.controller;
 
 import com.easyinventory.empresa.api.dto.CriarEmpresaRequest;
+import com.easyinventory.empresa.api.dto.CriarUsuarioEmpresaRequest;
 import com.easyinventory.empresa.api.dto.EmpresaResponse;
 import com.easyinventory.empresa.api.dto.UsuarioEmpresaResponse;
 import com.easyinventory.empresa.application.usecase.CriarEmpresaUseCase;
+import com.easyinventory.empresa.application.usecase.CriarUsuarioEmpresaUseCase;
 import com.easyinventory.empresa.application.usecase.ListarMinhasEmpresasUseCase;
 import com.easyinventory.empresa.application.usecase.ListarUsuariosEmpresaUseCase;
 import jakarta.validation.Valid;
@@ -28,15 +30,18 @@ public class EmpresaController {
     private final CriarEmpresaUseCase criarEmpresaUseCase;
     private final ListarMinhasEmpresasUseCase listarMinhasEmpresasUseCase;
     private final ListarUsuariosEmpresaUseCase listarUsuariosEmpresaUseCase;
+    private final CriarUsuarioEmpresaUseCase criarUsuarioEmpresaUseCase;
 
     public EmpresaController(
             CriarEmpresaUseCase criarEmpresaUseCase,
             ListarMinhasEmpresasUseCase listarMinhasEmpresasUseCase,
-            ListarUsuariosEmpresaUseCase listarUsuariosEmpresaUseCase
+            ListarUsuariosEmpresaUseCase listarUsuariosEmpresaUseCase,
+            CriarUsuarioEmpresaUseCase criarUsuarioEmpresaUseCase
     ) {
         this.criarEmpresaUseCase = criarEmpresaUseCase;
         this.listarMinhasEmpresasUseCase = listarMinhasEmpresasUseCase;
         this.listarUsuariosEmpresaUseCase = listarUsuariosEmpresaUseCase;
+        this.criarUsuarioEmpresaUseCase = criarUsuarioEmpresaUseCase;
     }
 
     @PostMapping
@@ -63,5 +68,17 @@ public class EmpresaController {
     ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
         return ResponseEntity.ok(listarUsuariosEmpresaUseCase.executar(empresaId, usuarioId));
+    }
+
+    @PostMapping("/{empresaId}/usuarios")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UsuarioEmpresaResponse> criarUsuario(
+            @PathVariable UUID empresaId,
+            @Valid @RequestBody CriarUsuarioEmpresaRequest request,
+            Authentication authentication
+    ) {
+        UUID solicitanteId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(criarUsuarioEmpresaUseCase.executar(empresaId, request, solicitanteId));
     }
 }

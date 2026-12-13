@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { EmpresaDto, EstoqueDto, UsuarioEmpresaDto } from '../models/empresa.models';
+import { CriarUsuarioEmpresaPayload, EmpresaDto, EstoqueDto, UsuarioEmpresaDto } from '../models/empresa.models';
 
 @Injectable({ providedIn: 'root' })
 export class EmpresaRepository {
@@ -19,5 +19,9 @@ export class EmpresaRepository {
 
   listarUsuarios(empresaId: string): Observable<UsuarioEmpresaDto[]> {
     return this.http.get<UsuarioEmpresaDto[]>(`${this.baseUrl}/${empresaId}/usuarios`);
+  }
+
+  criarUsuario(empresaId: string, payload: CriarUsuarioEmpresaPayload): Observable<UsuarioEmpresaDto> {
+    return this.http.post<UsuarioEmpresaDto>(`${this.baseUrl}/${empresaId}/usuarios`, payload);
   }
 }

@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { EmpresaDto, EstoqueDto, UsuarioEmpresaDto } from '../models/empresa.models';
+import { CriarUsuarioEmpresaPayload, EmpresaDto, EstoqueDto, UsuarioEmpresaDto } from '../models/empresa.models';
 import { EmpresaRepository } from '../repositories/empresa.repository';
 
 @Injectable({ providedIn: 'root' })
@@ -17,5 +17,9 @@ export class EmpresaService {
 
   listarUsuarios(empresaId: string): Observable<UsuarioEmpresaDto[]> {
     return this.empresaRepository.listarUsuarios(empresaId);
+  }
+
+  criarUsuario(empresaId: string, payload: CriarUsuarioEmpresaPayload): Observable<UsuarioEmpresaDto> {
+    return this.empresaRepository.criarUsuario(empresaId, payload);
   }
 }

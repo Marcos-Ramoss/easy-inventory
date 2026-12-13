@@ -24,6 +24,10 @@ export class ContagemService {
     return this.contagemRepository.atribuir(contagemId, payload);
   }
 
+  atribuirEmLote(contagemId: string, usuarioIds: string[]): Observable<AtribuicaoDto[]> {
+    return this.contagemRepository.atribuirEmLote(contagemId, usuarioIds);
+  }
+
   minhas(): Observable<MinhaContagemDto[]> {
     return this.contagemRepository.minhas();
   }

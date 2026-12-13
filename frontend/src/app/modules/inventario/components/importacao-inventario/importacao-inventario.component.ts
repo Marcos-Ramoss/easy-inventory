@@ -4,9 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
-import { DropdownModule } from 'primeng/dropdown';
 import { FileSelectEvent, FileUploadModule } from 'primeng/fileupload';
 import { MessageModule } from 'primeng/message';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ContagemEtapaResumoDto } from '../../../contagem/models/contagem.models';
@@ -25,7 +25,7 @@ import { InventarioService } from '../../services/inventario.service';
     RouterLink,
     CardModule,
     ButtonModule,
-    DropdownModule,
+    MultiSelectModule,
     TagModule,
     TableModule,
     FileUploadModule,
@@ -50,7 +50,7 @@ export class ImportacaoInventarioComponent implements OnInit {
   readonly erro = signal<string | null>(null);
   readonly mensagemSucesso = signal<string | null>(null);
 
-  operadorSelecionadoId: string | null = null;
+  operadoresSelecionadosIds: string[] = [];
   private inventarioId = '';
   private arquivoSelecionado: File | null = null;
 
@@ -79,10 +79,6 @@ export class ImportacaoInventarioComponent implements OnInit {
     this.empresaService.listarUsuarios(empresaId).subscribe({
       next: (usuarios) => {
         this.operadores.set(usuarios);
-        const primeiroOperador = usuarios.find((u) => u.perfil === 'OPERADOR') ?? usuarios[0];
-        if (primeiroOperador && !this.operadorSelecionadoId) {
-          this.operadorSelecionadoId = primeiroOperador.usuarioId;
-        }
       }
     });
   }
@@ -138,20 +134,22 @@ export class ImportacaoInventarioComponent implements OnInit {
   }
 
   atribuirEtapa(contagemId: string): void {
-    if (!this.operadorSelecionadoId) return;
+    if (this.operadoresSelecionadosIds.length === 0) return;
     this.atribuindo.set(true);
     this.erro.set(null);
 
-    this.contagemService.atribuir(contagemId, { usuarioId: this.operadorSelecionadoId }).subscribe({
+    this.contagemService.atribuirEmLote(contagemId, this.operadoresSelecionadosIds).subscribe({
       next: (res) => {
         this.atribuindo.set(false);
-        this.mensagemSucesso.set(`${res.totalItensAtribuidos} itens atribuídos ao operador com sucesso.`);
+        const total = res.reduce((acc, item) => acc + item.totalItensAtribuidos, 0);
+        this.mensagemSucesso.set(`${total} itens distribuídos entre ${res.length} usuário(s) com sucesso.`);
+        this.operadoresSelecionadosIds = [];
         const empresaId = this.detalhe()?.resumo.empresaId;
         if (empresaId) this.carregarContagensEOperadores(empresaId);
       },
       error: (err) => {
         this.atribuindo.set(false);
-        this.erro.set(err?.error?.message ?? 'Erro ao atribuir contagem.');
+        this.erro.set(err?.error?.message ?? 'Erro ao distribuir contagem.');
       }
     });
   }
