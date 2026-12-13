@@ -4,11 +4,18 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
 @Entity
 @Table(name = "estoques")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
 public class Estoque {
 
     @Id
@@ -22,30 +29,4 @@ public class Estoque {
 
     @Column(length = 255)
     private String endereco;
-
-    protected Estoque() {
-    }
-
-    public Estoque(UUID id, UUID empresaId, String nome, String endereco) {
-        this.id = id;
-        this.empresaId = empresaId;
-        this.nome = nome;
-        this.endereco = endereco;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getEmpresaId() {
-        return empresaId;
-    }
-
-    public String getNome() {
-        return nome;
-    }
-
-    public String getEndereco() {
-        return endereco;
-    }
 }

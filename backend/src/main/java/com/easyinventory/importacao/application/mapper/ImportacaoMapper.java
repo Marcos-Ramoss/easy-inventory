@@ -15,14 +15,14 @@ public class ImportacaoMapper {
 
     public LinhaImportacaoPreviewDto toLinhaPreviewDto(LinhaPlanilhaLida linha) {
         return new LinhaImportacaoPreviewDto(
-                linha.numeroLinha(),
-                linha.codigoBarras(),
-                linha.sku(),
-                linha.produto(),
-                linha.quantidadeEsperada(),
-                linha.local(),
+                linha.getNumeroLinha(),
+                linha.getCodigoBarras(),
+                linha.getSku(),
+                linha.getProduto(),
+                linha.getQuantidadeEsperada(),
+                linha.getLocal(),
                 linha.isValida(),
-                linha.erro()
+                linha.getErro()
         );
     }
 

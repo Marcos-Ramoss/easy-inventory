@@ -27,10 +27,10 @@ class LeitorPlanilhaExcelTest {
 
         assertEquals(2, linhas.size());
         assertTrue(linhas.get(0).isValida());
-        assertEquals("007890001", linhas.get(0).codigoBarras());
-        assertEquals(15, linhas.get(0).quantidadeEsperada());
+        assertEquals("007890001", linhas.get(0).getCodigoBarras());
+        assertEquals(15, linhas.get(0).getQuantidadeEsperada());
         assertFalse(linhas.get(1).isValida());
-        assertEquals("Item duplicado na planilha para o mesmo local.", linhas.get(1).erro());
+        assertEquals("Item duplicado na planilha para o mesmo local.", linhas.get(1).getErro());
     }
 
     private byte[] gerarPlanilhaTeste() throws Exception {

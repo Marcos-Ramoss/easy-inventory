@@ -6,6 +6,9 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -13,6 +16,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "inventarios")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Inventario {
 
     @Id
@@ -46,9 +51,6 @@ public class Inventario {
     @Column(name = "encerrado_em")
     private OffsetDateTime encerradoEm;
 
-    protected Inventario() {
-    }
-
     public Inventario(
             UUID id,
             UUID empresaId,
@@ -72,45 +74,5 @@ public class Inventario {
     public void publicar(OffsetDateTime instante) {
         this.status = StatusInventario.PUBLICADO;
         this.publicadoEm = instante;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getEmpresaId() {
-        return empresaId;
-    }
-
-    public UUID getEstoqueId() {
-        return estoqueId;
-    }
-
-    public String getDescricao() {
-        return descricao;
-    }
-
-    public LocalDate getDataReferencia() {
-        return dataReferencia;
-    }
-
-    public StatusInventario getStatus() {
-        return status;
-    }
-
-    public UUID getCriadoPor() {
-        return criadoPor;
-    }
-
-    public OffsetDateTime getCriadoEm() {
-        return criadoEm;
-    }
-
-    public OffsetDateTime getPublicadoEm() {
-        return publicadoEm;
-    }
-
-    public OffsetDateTime getEncerradoEm() {
-        return encerradoEm;
     }
 }

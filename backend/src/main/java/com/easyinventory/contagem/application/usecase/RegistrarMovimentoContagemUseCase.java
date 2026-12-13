@@ -47,19 +47,19 @@ public class RegistrarMovimentoContagemUseCase {
         Atribuicao atribuicao = validatorContagem.validarAtribuicaoDoOperador(contagemId, usuarioId);
         ContagemItem item = validatorContagem.validarItemDaAtribuicao(
                 contagemId,
-                request.contagemItemId(),
+                request.getContagemItemId(),
                 atribuicao.getId()
         );
 
         Optional<ContagemMovimento> existente = contagemMovimentoRepository
-                .findByContagemItemIdAndEventoClienteId(item.getId(), request.eventoClienteId());
+                .findByContagemItemIdAndEventoClienteId(item.getId(), request.getEventoClienteId());
         if (existente.isPresent()) {
             return contagemMapper.toMovimentoResponse(existente.get(), item.getStatus().name(), true);
         }
 
         OffsetDateTime agora = OffsetDateTime.now();
         Integer anterior = item.getQuantidadeContada();
-        int nova = validatorContagem.calcularNovaQuantidade(anterior, request.tipo(), request.quantidadeDelta());
+        int nova = validatorContagem.calcularNovaQuantidade(anterior, request.getTipo(), request.getQuantidadeDelta());
 
         contagem.iniciarSeAberta(agora);
         item.registrarContagem(nova, usuarioId, agora);
@@ -67,13 +67,13 @@ public class RegistrarMovimentoContagemUseCase {
         ContagemMovimento movimento = new ContagemMovimento(
                 UUID.randomUUID(),
                 item.getId(),
-                request.eventoClienteId(),
-                request.tipo(),
-                request.quantidadeDelta(),
+                request.getEventoClienteId(),
+                request.getTipo(),
+                request.getQuantidadeDelta(),
                 anterior,
                 nova,
-                request.origem(),
-                request.motivo(),
+                request.getOrigem(),
+                request.getMotivo(),
                 usuarioId,
                 agora,
                 agora

@@ -1,17 +1,24 @@
 package com.easyinventory.inventario.api.dto;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-public record InventarioResponse(
-        UUID id,
-        UUID empresaId,
-        UUID estoqueId,
-        String descricao,
-        LocalDate dataReferencia,
-        String status,
-        long totalItens,
-        OffsetDateTime criadoEm,
-        OffsetDateTime publicadoEm
-) {}
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class InventarioResponse {
+    private UUID id;
+    private UUID empresaId;
+    private UUID estoqueId;
+    private String descricao;
+    private LocalDate dataReferencia;
+    private String status;
+    private long totalItens;
+    private OffsetDateTime criadoEm;
+    private OffsetDateTime publicadoEm;
+}

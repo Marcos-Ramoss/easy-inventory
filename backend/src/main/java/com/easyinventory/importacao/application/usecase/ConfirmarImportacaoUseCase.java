@@ -92,39 +92,39 @@ public class ConfirmarImportacaoUseCase {
 
     private InventarioItem criarInventarioItem(Inventario inventario, LinhaPlanilhaLida linha) {
         UUID produtoId = resolverProduto(inventario.getEmpresaId(), linha);
-        UUID localId = resolverLocal(inventario.getEstoqueId(), linha.local());
+        UUID localId = resolverLocal(inventario.getEstoqueId(), linha.getLocal());
 
         return new InventarioItem(
                 UUID.randomUUID(),
                 inventario.getId(),
                 produtoId,
                 localId,
-                linha.produto(),
-                linha.quantidadeEsperada(),
+                linha.getProduto(),
+                linha.getQuantidadeEsperada(),
                 StatusInventarioItem.PENDENTE
         );
     }
 
     private UUID resolverProduto(UUID empresaId, LinhaPlanilhaLida linha) {
-        return produtoCodigoRepository.findByEmpresaIdAndCodigoBarras(empresaId, linha.codigoBarras())
+        return produtoCodigoRepository.findByEmpresaIdAndCodigoBarras(empresaId, linha.getCodigoBarras())
                 .map(ProdutoCodigo::getProdutoId)
                 .orElseGet(() -> criarProdutoECodigo(empresaId, linha));
     }
 
     private UUID criarProdutoECodigo(UUID empresaId, LinhaPlanilhaLida linha) {
-        String sku = linha.sku().isEmpty() ? null : linha.sku();
+        String sku = linha.getSku().isEmpty() ? null : linha.getSku();
         Produto produto = produtoRepository.save(new Produto(
                 UUID.randomUUID(),
                 empresaId,
                 sku,
-                linha.produto(),
+                linha.getProduto(),
                 STATUS_PRODUTO_ATIVO
         ));
         produtoCodigoRepository.save(new ProdutoCodigo(
                 UUID.randomUUID(),
                 produto.getId(),
                 empresaId,
-                linha.codigoBarras()
+                linha.getCodigoBarras()
         ));
         return produto.getId();
     }

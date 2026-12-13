@@ -94,8 +94,8 @@ class AtribuirMultiplosOperadoresUseCaseTest {
         );
 
         assertEquals(2, respostas.size());
-        assertEquals(3, respostas.get(0).totalItensAtribuidos());
-        assertEquals(2, respostas.get(1).totalItensAtribuidos());
+        assertEquals(3, respostas.get(0).getTotalItensAtribuidos());
+        assertEquals(2, respostas.get(1).getTotalItensAtribuidos());
     }
 
     private ContagemItem novoItem(UUID contagemId) {

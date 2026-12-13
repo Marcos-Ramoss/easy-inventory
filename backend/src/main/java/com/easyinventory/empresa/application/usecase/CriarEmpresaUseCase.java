@@ -37,8 +37,8 @@ public class CriarEmpresaUseCase {
     public EmpresaResponse executar(CriarEmpresaRequest request, UUID usuarioId) {
         Empresa empresa = new Empresa(
                 UUID.randomUUID(),
-                request.nome().trim(),
-                request.documento() != null ? request.documento().trim() : null,
+                request.getNome().trim(),
+                request.getDocumento() != null ? request.getDocumento().trim() : null,
                 STATUS_ATIVO,
                 OffsetDateTime.now()
         );

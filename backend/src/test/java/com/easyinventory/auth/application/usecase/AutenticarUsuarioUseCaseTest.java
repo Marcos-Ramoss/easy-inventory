@@ -59,9 +59,9 @@ class AutenticarUsuarioUseCaseTest {
 
         LoginResponse response = useCase.executar(new LoginRequest("admin@empresa.com", "Senha@123"));
 
-        assertNotNull(response.token());
-        assertEquals("Bearer", response.tipo());
-        assertEquals("ADMIN", response.usuario().perfil());
+        assertNotNull(response.getToken());
+        assertEquals("Bearer", response.getTipo());
+        assertEquals("ADMIN", response.getUsuario().getPerfil());
     }
 
     @Test

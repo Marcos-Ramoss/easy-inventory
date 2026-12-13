@@ -4,11 +4,18 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
 @Entity
 @Table(name = "produto_codigos")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
 public class ProdutoCodigo {
 
     @Id
@@ -22,30 +29,4 @@ public class ProdutoCodigo {
 
     @Column(name = "codigo_barras", nullable = false, length = 80)
     private String codigoBarras;
-
-    protected ProdutoCodigo() {
-    }
-
-    public ProdutoCodigo(UUID id, UUID produtoId, UUID empresaId, String codigoBarras) {
-        this.id = id;
-        this.produtoId = produtoId;
-        this.empresaId = empresaId;
-        this.codigoBarras = codigoBarras;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getProdutoId() {
-        return produtoId;
-    }
-
-    public UUID getEmpresaId() {
-        return empresaId;
-    }
-
-    public String getCodigoBarras() {
-        return codigoBarras;
-    }
 }

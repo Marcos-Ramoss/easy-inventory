@@ -32,15 +32,15 @@ public class CriarInventarioUseCase {
 
     @Transactional
     public InventarioResponse executar(CriarInventarioRequest request, UUID usuarioId) {
-        validatorEmpresa.validarAcessoEmpresa(request.empresaId(), usuarioId);
-        validatorEmpresa.validarEstoqueDaEmpresa(request.estoqueId(), request.empresaId());
+        validatorEmpresa.validarAcessoEmpresa(request.getEmpresaId(), usuarioId);
+        validatorEmpresa.validarEstoqueDaEmpresa(request.getEstoqueId(), request.getEmpresaId());
 
         Inventario inventario = new Inventario(
                 UUID.randomUUID(),
-                request.empresaId(),
-                request.estoqueId(),
-                request.descricao().trim(),
-                request.dataReferencia(),
+                request.getEmpresaId(),
+                request.getEstoqueId(),
+                request.getDescricao().trim(),
+                request.getDataReferencia(),
                 StatusInventario.RASCUNHO,
                 usuarioId,
                 OffsetDateTime.now()

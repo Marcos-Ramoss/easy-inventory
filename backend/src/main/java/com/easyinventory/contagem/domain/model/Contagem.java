@@ -6,12 +6,17 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "contagens")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Contagem {
 
     @Id
@@ -36,9 +41,6 @@ public class Contagem {
     @Column(name = "encerrado_por")
     private UUID encerradoPor;
 
-    protected Contagem() {
-    }
-
     public Contagem(UUID id, UUID inventarioId, Short numeroEtapa, StatusContagem status, OffsetDateTime iniciadoEm) {
         this.id = id;
         this.inventarioId = inventarioId;
@@ -58,33 +60,5 @@ public class Contagem {
         this.status = StatusContagem.ENCERRADA;
         this.encerradoPor = usuarioId;
         this.encerradoEm = instante;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getInventarioId() {
-        return inventarioId;
-    }
-
-    public Short getNumeroEtapa() {
-        return numeroEtapa;
-    }
-
-    public StatusContagem getStatus() {
-        return status;
-    }
-
-    public OffsetDateTime getIniciadoEm() {
-        return iniciadoEm;
-    }
-
-    public OffsetDateTime getEncerradoEm() {
-        return encerradoEm;
-    }
-
-    public UUID getEncerradoPor() {
-        return encerradoPor;
     }
 }

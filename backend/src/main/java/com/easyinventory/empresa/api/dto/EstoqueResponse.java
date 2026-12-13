@@ -1,10 +1,17 @@
 package com.easyinventory.empresa.api.dto;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.util.UUID;
 
-public record EstoqueResponse(
-        UUID id,
-        UUID empresaId,
-        String nome,
-        String endereco
-) {}
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class EstoqueResponse {
+    private UUID id;
+    private UUID empresaId;
+    private String nome;
+    private String endereco;
+}

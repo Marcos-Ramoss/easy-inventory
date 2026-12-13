@@ -1,8 +1,15 @@
 package com.easyinventory.inventario.api.dto;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.util.List;
 
-public record InventarioDetalheResponse(
-        InventarioResponse resumo,
-        List<InventarioItemResponse> itens
-) {}
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class InventarioDetalheResponse {
+    private InventarioResponse resumo;
+    private List<InventarioItemResponse> itens;
+}

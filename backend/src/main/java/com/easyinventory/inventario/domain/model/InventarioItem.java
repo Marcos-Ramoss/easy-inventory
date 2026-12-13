@@ -6,12 +6,17 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "inventario_itens")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class InventarioItem {
 
     @Id
@@ -51,9 +56,6 @@ public class InventarioItem {
     @Column(name = "validado_por")
     private UUID validadoPor;
 
-    protected InventarioItem() {
-    }
-
     public InventarioItem(
             UUID id,
             UUID inventarioId,
@@ -75,53 +77,5 @@ public class InventarioItem {
     public void iniciarPrimeiraEtapa() {
         this.etapaAtual = 1;
         this.status = StatusInventarioItem.EM_CONTAGEM;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getInventarioId() {
-        return inventarioId;
-    }
-
-    public UUID getProdutoId() {
-        return produtoId;
-    }
-
-    public UUID getLocalId() {
-        return localId;
-    }
-
-    public String getDescricaoSnapshot() {
-        return descricaoSnapshot;
-    }
-
-    public Integer getQuantidadeOriginal() {
-        return quantidadeOriginal;
-    }
-
-    public Integer getQuantidadeValidada() {
-        return quantidadeValidada;
-    }
-
-    public Short getEtapaAtual() {
-        return etapaAtual;
-    }
-
-    public Short getEtapaValidacao() {
-        return etapaValidacao;
-    }
-
-    public StatusInventarioItem getStatus() {
-        return status;
-    }
-
-    public OffsetDateTime getValidadoEm() {
-        return validadoEm;
-    }
-
-    public UUID getValidadoPor() {
-        return validadoPor;
     }
 }

@@ -6,12 +6,19 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "usuarios")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
 public class Usuario {
 
     @Id
@@ -35,47 +42,6 @@ public class Usuario {
 
     @Column(name = "criado_em", nullable = false)
     private OffsetDateTime criadoEm;
-
-    protected Usuario() {
-    }
-
-    public Usuario(UUID id, String nome, String email, String senhaHash, PerfilUsuario perfil, String status, OffsetDateTime criadoEm) {
-        this.id = id;
-        this.nome = nome;
-        this.email = email;
-        this.senhaHash = senhaHash;
-        this.perfil = perfil;
-        this.status = status;
-        this.criadoEm = criadoEm;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public String getNome() {
-        return nome;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public String getSenhaHash() {
-        return senhaHash;
-    }
-
-    public PerfilUsuario getPerfil() {
-        return perfil;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public OffsetDateTime getCriadoEm() {
-        return criadoEm;
-    }
 
     public boolean isAtivo() {
         return "ATIVO".equalsIgnoreCase(this.status);

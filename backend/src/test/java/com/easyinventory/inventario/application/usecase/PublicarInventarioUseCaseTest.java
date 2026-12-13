@@ -92,8 +92,8 @@ class PublicarInventarioUseCaseTest {
 
         InventarioResponse response = useCase.executar(inventarioId, usuarioId);
 
-        assertEquals("PUBLICADO", response.status());
-        assertNotNull(response.publicadoEm());
+        assertEquals("PUBLICADO", response.getStatus());
+        assertNotNull(response.getPublicadoEm());
         assertEquals(StatusInventarioItem.EM_CONTAGEM, item.getStatus());
         assertEquals((short) 1, item.getEtapaAtual());
         verify(contagemRepository).save(any());

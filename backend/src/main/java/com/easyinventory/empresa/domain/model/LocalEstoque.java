@@ -4,11 +4,18 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
 @Entity
 @Table(name = "locais_estoque")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
 public class LocalEstoque {
 
     @Id
@@ -22,30 +29,4 @@ public class LocalEstoque {
 
     @Column(length = 150)
     private String descricao;
-
-    protected LocalEstoque() {
-    }
-
-    public LocalEstoque(UUID id, UUID estoqueId, String codigo, String descricao) {
-        this.id = id;
-        this.estoqueId = estoqueId;
-        this.codigo = codigo;
-        this.descricao = descricao;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getEstoqueId() {
-        return estoqueId;
-    }
-
-    public String getCodigo() {
-        return codigo;
-    }
-
-    public String getDescricao() {
-        return descricao;
-    }
 }

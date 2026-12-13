@@ -4,25 +4,32 @@ import com.easyinventory.contagem.domain.model.OrigemMovimentoContagem;
 import com.easyinventory.contagem.domain.model.TipoMovimentoContagem;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
-public record RegistrarMovimentoRequest(
-        @NotNull(message = "eventoClienteId é obrigatório para garantir idempotência.")
-        UUID eventoClienteId,
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class RegistrarMovimentoRequest {
 
-        @NotNull(message = "contagemItemId é obrigatório.")
-        UUID contagemItemId,
+    @NotNull(message = "eventoClienteId é obrigatório para garantir idempotência.")
+    private UUID eventoClienteId;
 
-        @NotNull(message = "Tipo do movimento é obrigatório.")
-        TipoMovimentoContagem tipo,
+    @NotNull(message = "contagemItemId é obrigatório.")
+    private UUID contagemItemId;
 
-        @NotNull(message = "quantidadeDelta é obrigatória.")
-        Integer quantidadeDelta,
+    @NotNull(message = "Tipo do movimento é obrigatório.")
+    private TipoMovimentoContagem tipo;
 
-        @NotNull(message = "Origem da leitura é obrigatória.")
-        OrigemMovimentoContagem origem,
+    @NotNull(message = "quantidadeDelta é obrigatória.")
+    private Integer quantidadeDelta;
 
-        @Size(max = 255, message = "Motivo deve ter no máximo 255 caracteres.")
-        String motivo
-) {}
+    @NotNull(message = "Origem da leitura é obrigatória.")
+    private OrigemMovimentoContagem origem;
+
+    @Size(max = 255, message = "Motivo deve ter no máximo 255 caracteres.")
+    private String motivo;
+}

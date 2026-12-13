@@ -35,8 +35,8 @@ public class CriarEstoqueUseCase {
         Estoque estoque = new Estoque(
                 UUID.randomUUID(),
                 empresaId,
-                request.nome().trim(),
-                request.endereco() != null ? request.endereco().trim() : null
+                request.getNome().trim(),
+                request.getEndereco() != null ? request.getEndereco().trim() : null
         );
         return empresaMapper.toEstoqueResponse(estoqueRepository.save(estoque));
     }

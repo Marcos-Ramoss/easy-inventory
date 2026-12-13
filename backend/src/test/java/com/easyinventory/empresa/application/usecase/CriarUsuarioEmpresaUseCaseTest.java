@@ -64,9 +64,9 @@ class CriarUsuarioEmpresaUseCaseTest {
 
         UsuarioEmpresaResponse response = useCase.executar(empresaId, request, solicitanteId);
 
-        assertEquals("João Silva", response.nome());
-        assertEquals("joao@empresa.com", response.email());
-        assertEquals("OPERADOR", response.perfil());
+        assertEquals("João Silva", response.getNome());
+        assertEquals("joao@empresa.com", response.getEmail());
+        assertEquals("OPERADOR", response.getPerfil());
         verify(empresaUsuarioRepository).save(any());
     }
 

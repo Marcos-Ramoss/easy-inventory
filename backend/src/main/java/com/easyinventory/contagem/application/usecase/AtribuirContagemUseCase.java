@@ -55,7 +55,7 @@ public class AtribuirContagemUseCase {
         validatorInventario.validarAcessoInventario(contagem.getInventarioId(), solicitanteId);
 
         Atribuicao atribuicao = obterOuCriarAtribuicao(contagemId, request);
-        List<ContagemItem> itensParaAtribuir = filtrarItensElegiveis(contagem, request.localId());
+        List<ContagemItem> itensParaAtribuir = filtrarItensElegiveis(contagem, request.getLocalId());
         itensParaAtribuir.forEach(item -> item.atribuir(atribuicao.getId()));
         contagemItemRepository.saveAll(itensParaAtribuir);
 
@@ -63,12 +63,12 @@ public class AtribuirContagemUseCase {
     }
 
     private Atribuicao obterOuCriarAtribuicao(UUID contagemId, AtribuirContagemRequest request) {
-        return atribuicaoRepository.findByContagemIdAndUsuarioId(contagemId, request.usuarioId())
+        return atribuicaoRepository.findByContagemIdAndUsuarioId(contagemId, request.getUsuarioId())
                 .orElseGet(() -> atribuicaoRepository.save(new Atribuicao(
                         UUID.randomUUID(),
                         contagemId,
-                        request.usuarioId(),
-                        request.localId(),
+                        request.getUsuarioId(),
+                        request.getLocalId(),
                         STATUS_ATRIBUICAO_ATIVA
                 )));
     }

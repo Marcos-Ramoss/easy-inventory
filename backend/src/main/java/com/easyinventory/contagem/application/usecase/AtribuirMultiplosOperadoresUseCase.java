@@ -57,7 +57,7 @@ public class AtribuirMultiplosOperadoresUseCase {
         Contagem contagem = validatorContagem.validarContagemAberta(contagemId);
         Inventario inventario = validatorInventario.validarAcessoInventario(contagem.getInventarioId(), solicitanteId);
 
-        List<UUID> usuarioIds = request.usuarioIds().stream().distinct().toList();
+        List<UUID> usuarioIds = request.getUsuarioIds().stream().distinct().toList();
         usuarioIds.forEach(uid -> validatorEmpresa.validarAcessoEmpresa(inventario.getEmpresaId(), uid));
 
         List<Atribuicao> atribuicoes = usuarioIds.stream()

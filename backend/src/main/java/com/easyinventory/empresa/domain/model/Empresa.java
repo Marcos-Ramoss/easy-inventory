@@ -4,12 +4,19 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "empresas")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
 public class Empresa {
 
     @Id
@@ -26,35 +33,4 @@ public class Empresa {
 
     @Column(name = "criado_em", nullable = false)
     private OffsetDateTime criadoEm;
-
-    protected Empresa() {
-    }
-
-    public Empresa(UUID id, String nome, String documento, String status, OffsetDateTime criadoEm) {
-        this.id = id;
-        this.nome = nome;
-        this.documento = documento;
-        this.status = status;
-        this.criadoEm = criadoEm;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public String getNome() {
-        return nome;
-    }
-
-    public String getDocumento() {
-        return documento;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public OffsetDateTime getCriadoEm() {
-        return criadoEm;
-    }
 }

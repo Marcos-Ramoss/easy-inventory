@@ -45,17 +45,17 @@ public class CriarUsuarioEmpresaUseCase {
     public UsuarioEmpresaResponse executar(UUID empresaId, CriarUsuarioEmpresaRequest request, UUID solicitanteId) {
         validatorEmpresa.validarAcessoEmpresa(empresaId, solicitanteId);
 
-        String emailNormalizado = request.email().trim().toLowerCase();
+        String emailNormalizado = request.getEmail().trim().toLowerCase();
         if (usuarioRepository.findByEmailIgnoreCase(emailNormalizado).isPresent()) {
             throw new UsuarioJaCadastradoException("Já existe um usuário cadastrado com este e-mail.");
         }
 
         Usuario usuario = usuarioRepository.save(new Usuario(
                 UUID.randomUUID(),
-                request.nome().trim(),
+                request.getNome().trim(),
                 emailNormalizado,
-                passwordEncoder.encode(request.senha()),
-                request.perfil(),
+                passwordEncoder.encode(request.getSenha()),
+                request.getPerfil(),
                 STATUS_ATIVO,
                 OffsetDateTime.now()
         ));
@@ -64,9 +64,9 @@ public class CriarUsuarioEmpresaUseCase {
                 UUID.randomUUID(),
                 empresaId,
                 usuario.getId(),
-                request.perfil()
+                request.getPerfil()
         ));
 
-        return empresaMapper.toUsuarioEmpresaResponse(usuario, request.perfil());
+        return empresaMapper.toUsuarioEmpresaResponse(usuario, request.getPerfil());
     }
 }

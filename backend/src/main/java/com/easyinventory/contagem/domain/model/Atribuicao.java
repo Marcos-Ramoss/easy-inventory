@@ -4,11 +4,18 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
 @Entity
 @Table(name = "atribuicoes")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
 public class Atribuicao {
 
     @Id
@@ -25,35 +32,4 @@ public class Atribuicao {
 
     @Column(nullable = false, length = 30)
     private String status;
-
-    protected Atribuicao() {
-    }
-
-    public Atribuicao(UUID id, UUID contagemId, UUID usuarioId, UUID localId, String status) {
-        this.id = id;
-        this.contagemId = contagemId;
-        this.usuarioId = usuarioId;
-        this.localId = localId;
-        this.status = status;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getContagemId() {
-        return contagemId;
-    }
-
-    public UUID getUsuarioId() {
-        return usuarioId;
-    }
-
-    public UUID getLocalId() {
-        return localId;
-    }
-
-    public String getStatus() {
-        return status;
-    }
 }

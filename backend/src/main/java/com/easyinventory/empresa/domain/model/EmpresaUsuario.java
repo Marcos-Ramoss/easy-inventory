@@ -7,11 +7,18 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
 @Entity
 @Table(name = "empresa_usuarios")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
 public class EmpresaUsuario {
 
     @Id
@@ -26,30 +33,4 @@ public class EmpresaUsuario {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private PerfilUsuario perfil;
-
-    protected EmpresaUsuario() {
-    }
-
-    public EmpresaUsuario(UUID id, UUID empresaId, UUID usuarioId, PerfilUsuario perfil) {
-        this.id = id;
-        this.empresaId = empresaId;
-        this.usuarioId = usuarioId;
-        this.perfil = perfil;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getEmpresaId() {
-        return empresaId;
-    }
-
-    public UUID getUsuarioId() {
-        return usuarioId;
-    }
-
-    public PerfilUsuario getPerfil() {
-        return perfil;
-    }
 }

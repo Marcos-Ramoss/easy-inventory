@@ -1,12 +1,19 @@
 package com.easyinventory.contagem.api.dto;
 
 import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
-public record AtribuirContagemRequest(
-        @NotNull(message = "Usuário operador é obrigatório.")
-        UUID usuarioId,
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AtribuirContagemRequest {
 
-        UUID localId
-) {}
+    @NotNull(message = "Usuário operador é obrigatório.")
+    private UUID usuarioId;
+
+    private UUID localId;
+}

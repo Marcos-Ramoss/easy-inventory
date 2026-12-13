@@ -86,9 +86,9 @@ class RegistrarMovimentoContagemUseCaseTest {
         );
         MovimentoContagemResponse response = useCase.executar(contagemId, request, usuarioId);
 
-        assertFalse(response.idempotenteRepetido());
-        assertEquals(1, response.quantidadeNova());
-        assertEquals("CONTADO", response.statusItem());
+        assertFalse(response.isIdempotenteRepetido());
+        assertEquals(1, response.getQuantidadeNova());
+        assertEquals("CONTADO", response.getStatusItem());
         assertEquals(StatusContagem.EM_ANDAMENTO, contagem.getStatus());
     }
 
@@ -119,8 +119,8 @@ class RegistrarMovimentoContagemUseCaseTest {
         );
         MovimentoContagemResponse response = useCase.executar(contagemId, request, usuarioId);
 
-        assertTrue(response.idempotenteRepetido());
-        assertEquals(1, response.quantidadeNova());
+        assertTrue(response.isIdempotenteRepetido());
+        assertEquals(1, response.getQuantidadeNova());
         verify(contagemMovimentoRepository, never()).save(any());
     }
 }

@@ -33,10 +33,10 @@ public class AutenticarUsuarioUseCase {
 
     @Transactional(readOnly = true)
     public LoginResponse executar(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(request.email().trim())
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(request.getEmail().trim())
                 .orElseThrow(() -> new CredenciaisInvalidasException("E-mail ou senha inválidos."));
 
-        validatorAuth.validarAutenticacao(usuario, request.senha());
+        validatorAuth.validarAutenticacao(usuario, request.getSenha());
         String token = jwtService.gerarToken(usuario);
         return usuarioMapper.toLoginResponse(usuario, token, jwtService.getExpirationMs());
     }

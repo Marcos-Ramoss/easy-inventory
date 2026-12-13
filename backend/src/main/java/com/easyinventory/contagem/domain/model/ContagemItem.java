@@ -7,12 +7,17 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "contagem_itens")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ContagemItem {
 
     @Id
@@ -44,9 +49,6 @@ public class ContagemItem {
     @Column(nullable = false)
     private Long versao;
 
-    protected ContagemItem() {
-    }
-
     public ContagemItem(
             UUID id,
             UUID contagemId,
@@ -70,41 +72,5 @@ public class ContagemItem {
         this.contadoPor = usuarioId;
         this.contadoEm = instante;
         this.status = StatusContagemItem.CONTADO;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getContagemId() {
-        return contagemId;
-    }
-
-    public UUID getInventarioItemId() {
-        return inventarioItemId;
-    }
-
-    public UUID getAtribuicaoId() {
-        return atribuicaoId;
-    }
-
-    public Integer getQuantidadeContada() {
-        return quantidadeContada;
-    }
-
-    public UUID getContadoPor() {
-        return contadoPor;
-    }
-
-    public OffsetDateTime getContadoEm() {
-        return contadoEm;
-    }
-
-    public StatusContagemItem getStatus() {
-        return status;
-    }
-
-    public Long getVersao() {
-        return versao;
     }
 }
