@@ -1,16 +1,15 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { LoginRequest, LoginResponse, UsuarioResumo } from './auth.models';
+import { LoginRequest, LoginResponse, UsuarioResumo } from '../models/auth.models';
+import { AuthRepository } from '../repositories/auth.repository';
 
 const STORAGE_TOKEN_KEY = 'easy_inventory_token';
 const STORAGE_USER_KEY = 'easy_inventory_user';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly http = inject(HttpClient);
+  private readonly authRepository = inject(AuthRepository);
   private readonly router = inject(Router);
 
   private readonly usuarioSignal = signal<UsuarioResumo | null>(this.carregarUsuarioSalvo());
@@ -18,7 +17,7 @@ export class AuthService {
   readonly autenticado = computed(() => !!this.obterToken() && !!this.usuarioSignal());
 
   login(payload: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, payload).pipe(
+    return this.authRepository.login(payload).pipe(
       tap((res) => {
         localStorage.setItem(STORAGE_TOKEN_KEY, res.token);
         localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(res.usuario));

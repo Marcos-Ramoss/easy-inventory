@@ -1,11 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
-import { LoginComponent } from './features/auth/login.component';
-import { ContagemMobileComponent } from './features/contagem/contagem-mobile.component';
-import { DashboardComponent } from './features/dashboard/dashboard.component';
-import { ImportacaoInventarioComponent } from './features/inventarios/importacao-inventario.component';
-import { InventariosComponent } from './features/inventarios/inventarios.component';
-import { AppShellComponent } from './layout/app-shell.component';
+import { roleGuard } from './core/auth/role.guard';
+import { AppShellComponent } from './core/layout/app-shell.component';
+import { LoginComponent } from './modules/auth/components/login/login.component';
+import { ContagemMobileComponent } from './modules/contagem/components/contagem-mobile/contagem-mobile.component';
+import { DashboardComponent } from './modules/dashboard/components/dashboard/dashboard.component';
+import { ImportacaoInventarioComponent } from './modules/inventario/components/importacao-inventario/importacao-inventario.component';
+import { InventariosComponent } from './modules/inventario/components/inventarios/inventarios.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -14,10 +15,30 @@ export const routes: Routes = [
     component: AppShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: 'dashboard', component: DashboardComponent },
-      { path: 'inventarios', component: InventariosComponent },
-      { path: 'inventarios/:id', component: ImportacaoInventarioComponent },
-      { path: 'contagem', component: ContagemMobileComponent },
+      {
+        path: 'dashboard',
+        component: DashboardComponent,
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN', 'SUPERVISOR'] }
+      },
+      {
+        path: 'inventarios',
+        component: InventariosComponent,
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN', 'SUPERVISOR'] }
+      },
+      {
+        path: 'inventarios/:id',
+        component: ImportacaoInventarioComponent,
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN', 'SUPERVISOR'] }
+      },
+      {
+        path: 'contagem',
+        component: ContagemMobileComponent,
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN', 'SUPERVISOR', 'OPERADOR'] }
+      },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },

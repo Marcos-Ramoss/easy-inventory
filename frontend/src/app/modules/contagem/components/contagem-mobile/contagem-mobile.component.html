@@ -1,0 +1,76 @@
+<div class="contagem-container flex flex-column gap-3 mx-auto">
+  <p-card>
+    <div class="flex justify-content-between align-items-center mb-2">
+      <span class="font-bold text-lg text-900">INV-0001 · 1ª Contagem</span>
+      <p-tag [value]="progressoTexto()" severity="info" />
+    </div>
+    <p class="text-xs text-600 m-0">Modo cego ativo: saldos esperados ocultos</p>
+  </p-card>
+
+  <p-card>
+    <div class="flex flex-column gap-3">
+      <p-button
+        label="Escanear pela câmera"
+        icon="pi pi-camera"
+        severity="primary"
+        styleClass="w-full py-3 text-lg" />
+
+      <div class="p-inputgroup">
+        <input
+          type="text"
+          pInputText
+          [(ngModel)]="codigoDigitado"
+          (keyup.enter)="buscarPorCodigo()"
+          placeholder="Código de barras ou leitor BT"
+          class="p-inputtext-lg" />
+        <p-button label="OK" (onClick)="buscarPorCodigo()" />
+      </div>
+
+      @if (itemSelecionado(); as item) {
+        <div class="surface-100 border-round p-3 flex flex-column gap-3">
+          <div class="flex justify-content-between align-items-center">
+            <div>
+              <div class="font-bold text-900 text-lg">{{ item.produto }}</div>
+              <div class="text-xs text-600">{{ item.codigoBarras }} · {{ item.local }}</div>
+            </div>
+            <p-tag
+              [value]="item.quantidadeContada === null ? 'Não contado' : item.quantidadeContada + ' un'"
+              [severity]="item.quantidadeContada === null ? 'warning' : 'success'" />
+          </div>
+
+          <div class="flex align-items-center justify-content-center gap-3">
+            <p-button icon="pi pi-minus" [rounded]="true" size="large" (onClick)="alterarQuantidade(-1)" />
+            <span class="text-3xl font-bold text-900 px-3">{{ item.quantidadeContada ?? '—' }}</span>
+            <p-button icon="pi pi-plus" [rounded]="true" size="large" (onClick)="alterarQuantidade(1)" />
+          </div>
+
+          <p-button
+            label="Confirmar ausência física (Zero)"
+            icon="pi pi-ban"
+            [outlined]="true"
+            severity="warning"
+            styleClass="w-full"
+            (onClick)="confirmarZero()" />
+        </div>
+      }
+    </div>
+  </p-card>
+
+  <p-card header="Itens da minha lista">
+    <div class="flex flex-column gap-2">
+      @for (item of itens(); track item.id) {
+        <div
+          (click)="selecionarItem(item)"
+          class="flex justify-content-between align-items-center p-2 border-round cursor-pointer hover:surface-100 border-1 surface-border">
+          <div>
+            <div class="font-medium text-900">{{ item.produto }}</div>
+            <div class="text-xs text-500">{{ item.local }}</div>
+          </div>
+          <span class="font-bold text-lg" [class.text-500]="item.quantidadeContada === null">
+            {{ item.quantidadeContada ?? '—' }}
+          </span>
+        </div>
+      }
+    </div>
+  </p-card>
+</div>

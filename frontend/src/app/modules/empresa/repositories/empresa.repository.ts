@@ -1,0 +1,19 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { EmpresaDto, EstoqueDto } from '../models/empresa.models';
+
+@Injectable({ providedIn: 'root' })
+export class EmpresaRepository {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiUrl}/empresas`;
+
+  listarMinhas(): Observable<EmpresaDto[]> {
+    return this.http.get<EmpresaDto[]>(this.baseUrl);
+  }
+
+  listarEstoques(empresaId: string): Observable<EstoqueDto[]> {
+    return this.http.get<EstoqueDto[]>(`${this.baseUrl}/${empresaId}/estoques`);
+  }
+}

@@ -1,0 +1,97 @@
+<div class="layout-wrapper flex min-h-screen surface-ground">
+  <!-- Sidebar fixa no desktop -->
+  <aside class="layout-sidebar hidden md:flex flex-column justify-content-between surface-card border-right-1 surface-border">
+    <div class="flex flex-column">
+      <div class="sidebar-header flex align-items-center gap-2 px-4 border-bottom-1 surface-border">
+        <i class="pi pi-box text-primary text-2xl"></i>
+        <span class="font-bold text-xl text-900">Easy Inventory</span>
+      </div>
+
+      <nav class="flex flex-column gap-1 p-3">
+        @for (item of menuItems(); track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="nav-item-active"
+            class="nav-item flex align-items-center gap-3 px-3 py-2 border-round no-underline text-700 font-medium">
+            <i [class]="item.icon + ' text-lg'"></i>
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+    </div>
+
+    <div class="p-3 border-top-1 surface-border flex flex-column gap-3">
+      @if (usuario(); as user) {
+        <div class="flex align-items-center justify-content-between gap-2 px-1">
+          <div class="flex flex-column overflow-hidden">
+            <span class="text-sm font-semibold text-900 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+              {{ user.nome }}
+            </span>
+            <span class="text-xs text-500 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+              {{ user.email }}
+            </span>
+          </div>
+          <p-tag [value]="user.perfil" severity="info" />
+        </div>
+      }
+      <p-button
+        label="Sair"
+        icon="pi pi-sign-out"
+        [outlined]="true"
+        severity="secondary"
+        size="small"
+        styleClass="w-full"
+        (onClick)="sair()" />
+    </div>
+  </aside>
+
+  <!-- Área de conteúdo -->
+  <div class="flex-1 flex flex-column min-w-0">
+    <!-- Topbar compacta apenas no mobile -->
+    <header class="md:hidden flex align-items-center justify-content-between px-3 py-2 surface-card border-bottom-1 surface-border">
+      <div class="flex align-items-center gap-2">
+        <p-button
+          icon="pi pi-bars"
+          [text]="true"
+          (onClick)="menuMobileVisivel.set(true)"
+          ariaLabel="Abrir menu" />
+        <i class="pi pi-box text-primary text-xl"></i>
+        <span class="font-bold text-lg text-900">Easy Inventory</span>
+      </div>
+      @if (usuario(); as user) {
+        <p-tag [value]="user.perfil" severity="info" />
+      }
+    </header>
+
+    <p-sidebar [(visible)]="menuMobileVisivel" header="Easy Inventory">
+      <div class="flex flex-column justify-content-between h-full">
+        <nav class="flex flex-column gap-1">
+          @for (item of menuItems(); track item.route) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="nav-item-active"
+              (click)="menuMobileVisivel.set(false)"
+              class="nav-item flex align-items-center gap-3 px-3 py-2 border-round no-underline text-700 font-medium">
+              <i [class]="item.icon + ' text-lg'"></i>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </nav>
+
+        <div class="pt-3 border-top-1 surface-border">
+          <p-button
+            label="Sair"
+            icon="pi pi-sign-out"
+            [outlined]="true"
+            severity="secondary"
+            styleClass="w-full"
+            (onClick)="sair()" />
+        </div>
+      </div>
+    </p-sidebar>
+
+    <main class="flex-1 p-3 md:p-4 w-full">
+      <router-outlet />
+    </main>
+  </div>
+</div>

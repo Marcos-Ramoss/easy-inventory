@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+.layout-sidebar {
+  width: 260px;
+  min-width: 260px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.sidebar-header {
+  height: 64px;
+}
+
+.nav-item {
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background-color: var(--surface-hover);
+    color: var(--text-color);
+  }
+
+  &.nav-item-active {
+    background-color: var(--highlight-bg);
+    color: var(--primary-color);
+  }
+}
