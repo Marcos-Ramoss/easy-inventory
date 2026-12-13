@@ -5,7 +5,7 @@ import com.easyinventory.importacao.application.mapper.ImportacaoMapper;
 import com.easyinventory.importacao.application.validator.ValidatorImportacao;
 import com.easyinventory.importacao.domain.exception.PlanilhaInvalidaException;
 import com.easyinventory.importacao.domain.model.LinhaPlanilhaLida;
-import com.easyinventory.importacao.infrastructure.excel.LeitorPlanilhaExcel;
+import com.easyinventory.importacao.infrastructure.leitor.LeitorPlanilhaResolver;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
 import com.easyinventory.inventario.domain.model.Inventario;
 import org.springframework.stereotype.Service;
@@ -22,18 +22,18 @@ public class PreVisualizarImportacaoUseCase {
 
     private final ValidatorInventario validatorInventario;
     private final ValidatorImportacao validatorImportacao;
-    private final LeitorPlanilhaExcel leitorPlanilhaExcel;
+    private final LeitorPlanilhaResolver leitorPlanilhaResolver;
     private final ImportacaoMapper importacaoMapper;
 
     public PreVisualizarImportacaoUseCase(
             ValidatorInventario validatorInventario,
             ValidatorImportacao validatorImportacao,
-            LeitorPlanilhaExcel leitorPlanilhaExcel,
+            LeitorPlanilhaResolver leitorPlanilhaResolver,
             ImportacaoMapper importacaoMapper
     ) {
         this.validatorInventario = validatorInventario;
         this.validatorImportacao = validatorImportacao;
-        this.leitorPlanilhaExcel = leitorPlanilhaExcel;
+        this.leitorPlanilhaResolver = leitorPlanilhaResolver;
         this.importacaoMapper = importacaoMapper;
     }
 
@@ -44,10 +44,11 @@ public class PreVisualizarImportacaoUseCase {
         validatorImportacao.validarArquivo(arquivo);
 
         byte[] bytes = lerBytes(arquivo);
-        String hash = leitorPlanilhaExcel.calcularSha256(bytes);
-        List<LinhaPlanilhaLida> linhas = leitorPlanilhaExcel.ler(new ByteArrayInputStream(bytes));
+        String nomeArquivo = arquivo.getOriginalFilename();
+        String hash = leitorPlanilhaResolver.calcularSha256(bytes);
+        List<LinhaPlanilhaLida> linhas = leitorPlanilhaResolver.ler(nomeArquivo, new ByteArrayInputStream(bytes));
 
-        return importacaoMapper.toPreviewResponse(inventarioId, arquivo.getOriginalFilename(), hash, linhas);
+        return importacaoMapper.toPreviewResponse(inventarioId, nomeArquivo, hash, linhas);
     }
 
     private byte[] lerBytes(MultipartFile arquivo) {

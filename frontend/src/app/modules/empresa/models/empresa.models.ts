@@ -11,3 +11,10 @@ export interface EstoqueDto {
   nome: string;
   endereco: string | null;
 }
+
+export interface UsuarioEmpresaDto {
+  usuarioId: string;
+  nome: string;
+  email: string;
+  perfil: string;
+}

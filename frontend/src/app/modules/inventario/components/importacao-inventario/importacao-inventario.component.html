@@ -32,7 +32,7 @@
   }
 
   @if (detalhe()?.resumo?.status === 'RASCUNHO') {
-    <p-card header="Importar planilha Excel (.xlsx)">
+    <p-card header="Importar planilha (.xlsx, .xls ou .csv)">
       <div class="flex flex-column gap-3">
         <p class="text-sm text-600 m-0">
           Colunas esperadas: <strong>Código de barras</strong>, <strong>SKU</strong> (opcional),
@@ -42,8 +42,10 @@
         <div class="flex align-items-center gap-3 flex-wrap">
           <p-fileUpload
             mode="basic"
-            chooseLabel="Selecionar arquivo .xlsx"
-            accept=".xlsx"
+            chooseLabel="Selecionar planilha (.xlsx, .xls, .csv)"
+            accept=".xlsx,.xls,.csv"
+            invalidFileTypeMessageSummary="Formato inválido:"
+            invalidFileTypeMessageDetail="Envie um arquivo .xlsx, .xls ou .csv."
             [auto]="false"
             (onSelect)="aoSelecionarArquivo($event)" />
 
@@ -97,6 +99,44 @@
           </p-table>
         }
       </div>
+    </p-card>
+  }
+
+  @if (detalhe()?.resumo?.status === 'PUBLICADO' || detalhe()?.resumo?.status === 'EM_CONTAGEM') {
+    <p-card header="Distribuir Contagem aos Operadores">
+      @if (etapasContagem().length === 0) {
+        <p class="text-sm text-600 m-0">Nenhuma etapa de contagem aberta para este inventário.</p>
+      } @else {
+        <div class="flex flex-column gap-3">
+          @for (etapa of etapasContagem(); track etapa.contagemId) {
+            <div class="flex justify-content-between align-items-center flex-wrap gap-3 p-3 surface-100 border-round">
+              <div class="flex align-items-center gap-2 flex-wrap">
+                <span class="font-bold text-900">{{ etapa.numeroEtapa }}ª Contagem</span>
+                <p-tag [value]="etapa.status" severity="info" />
+                <p-tag [value]="'Atribuídos: ' + etapa.itensAtribuidos + '/' + etapa.totalItens" severity="warning" />
+                <p-tag [value]="'Contados: ' + etapa.itensContados + '/' + etapa.totalItens" severity="success" />
+              </div>
+
+              @if (etapa.status !== 'ENCERRADA') {
+                <div class="flex align-items-center gap-2 flex-wrap">
+                  <p-dropdown
+                    [options]="operadores()"
+                    [(ngModel)]="operadorSelecionadoId"
+                    optionLabel="nome"
+                    optionValue="usuarioId"
+                    placeholder="Selecione o operador" />
+                  <p-button
+                    label="Atribuir itens"
+                    icon="pi pi-user-plus"
+                    [loading]="atribuindo()"
+                    [disabled]="!operadorSelecionadoId || atribuindo() || etapa.itensAtribuidos >= etapa.totalItens"
+                    (onClick)="atribuirEtapa(etapa.contagemId)" />
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
     </p-card>
   }
 

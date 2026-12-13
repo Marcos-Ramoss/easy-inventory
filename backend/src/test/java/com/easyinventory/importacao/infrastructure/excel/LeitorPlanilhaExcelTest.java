@@ -1,6 +1,7 @@
 package com.easyinventory.importacao.infrastructure.excel;
 
 import com.easyinventory.importacao.domain.model.LinhaPlanilhaLida;
+import com.easyinventory.importacao.infrastructure.leitor.ValidadorLinhaPlanilha;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LeitorPlanilhaExcelTest {
 
-    private final LeitorPlanilhaExcel leitor = new LeitorPlanilhaExcel();
+    private final LeitorPlanilhaExcel leitor = new LeitorPlanilhaExcel(new ValidadorLinhaPlanilha());
 
     @Test
     void deveLerPlanilhaPreservandoZerosAEsquerdaEDetectandoDuplicidade() throws Exception {

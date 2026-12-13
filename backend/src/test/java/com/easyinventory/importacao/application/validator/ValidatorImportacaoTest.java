@@ -2,6 +2,11 @@ package com.easyinventory.importacao.application.validator;
 
 import com.easyinventory.importacao.domain.exception.PlanilhaInvalidaException;
 import com.easyinventory.importacao.domain.model.LinhaPlanilhaLida;
+import com.easyinventory.importacao.infrastructure.excel.LeitorPlanilhaExcel;
+import com.easyinventory.importacao.infrastructure.leitor.LeitorPlanilhaCsv;
+import com.easyinventory.importacao.infrastructure.leitor.LeitorPlanilhaResolver;
+import com.easyinventory.importacao.infrastructure.leitor.ValidadorLinhaPlanilha;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -12,23 +17,32 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ValidatorImportacaoTest {
 
-    private final ValidatorImportacao validator = new ValidatorImportacao();
+    private ValidatorImportacao validator;
 
-    @Test
-    void deveRejeitarArquivoComExtensaoInvalida() {
-        MockMultipartFile csv = new MockMultipartFile("arquivo", "dados.csv", "text/csv", "a,b".getBytes());
-        assertThrows(PlanilhaInvalidaException.class, () -> validator.validarArquivo(csv));
+    @BeforeEach
+    void setUp() {
+        ValidadorLinhaPlanilha validadorLinha = new ValidadorLinhaPlanilha();
+        LeitorPlanilhaResolver resolver = new LeitorPlanilhaResolver(List.of(
+                new LeitorPlanilhaExcel(validadorLinha),
+                new LeitorPlanilhaCsv(validadorLinha)
+        ));
+        validator = new ValidatorImportacao(resolver);
     }
 
     @Test
-    void deveAceitarArquivoXlsxNaoVazio() {
-        MockMultipartFile xlsx = new MockMultipartFile(
-                "arquivo",
-                "estoque.xlsx",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                new byte[]{1, 2, 3}
-        );
+    void deveRejeitarArquivoComExtensaoNaoSuportada() {
+        MockMultipartFile pdf = new MockMultipartFile("arquivo", "dados.pdf", "application/pdf", "a,b".getBytes());
+        assertThrows(PlanilhaInvalidaException.class, () -> validator.validarArquivo(pdf));
+    }
+
+    @Test
+    void deveAceitarXlsxXlsECsv() {
+        MockMultipartFile xlsx = new MockMultipartFile("arquivo", "estoque.xlsx", "application/octet-stream", new byte[]{1});
+        MockMultipartFile xls = new MockMultipartFile("arquivo", "estoque.xls", "application/octet-stream", new byte[]{1});
+        MockMultipartFile csv = new MockMultipartFile("arquivo", "estoque.csv", "text/csv", "a;b".getBytes());
         assertDoesNotThrow(() -> validator.validarArquivo(xlsx));
+        assertDoesNotThrow(() -> validator.validarArquivo(xls));
+        assertDoesNotThrow(() -> validator.validarArquivo(csv));
     }
 
     @Test

@@ -13,7 +13,7 @@ import com.easyinventory.importacao.domain.exception.PlanilhaInvalidaException;
 import com.easyinventory.importacao.domain.model.Importacao;
 import com.easyinventory.importacao.domain.model.LinhaPlanilhaLida;
 import com.easyinventory.importacao.domain.model.StatusImportacao;
-import com.easyinventory.importacao.infrastructure.excel.LeitorPlanilhaExcel;
+import com.easyinventory.importacao.infrastructure.leitor.LeitorPlanilhaResolver;
 import com.easyinventory.importacao.infrastructure.repository.ImportacaoRepository;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
 import com.easyinventory.inventario.domain.model.Inventario;
@@ -37,7 +37,7 @@ public class ConfirmarImportacaoUseCase {
 
     private final ValidatorInventario validatorInventario;
     private final ValidatorImportacao validatorImportacao;
-    private final LeitorPlanilhaExcel leitorPlanilhaExcel;
+    private final LeitorPlanilhaResolver leitorPlanilhaResolver;
     private final ImportacaoRepository importacaoRepository;
     private final ImportacaoMapper importacaoMapper;
     private final ProdutoRepository produtoRepository;
@@ -48,7 +48,7 @@ public class ConfirmarImportacaoUseCase {
     public ConfirmarImportacaoUseCase(
             ValidatorInventario validatorInventario,
             ValidatorImportacao validatorImportacao,
-            LeitorPlanilhaExcel leitorPlanilhaExcel,
+            LeitorPlanilhaResolver leitorPlanilhaResolver,
             ImportacaoRepository importacaoRepository,
             ImportacaoMapper importacaoMapper,
             ProdutoRepository produtoRepository,
@@ -58,7 +58,7 @@ public class ConfirmarImportacaoUseCase {
     ) {
         this.validatorInventario = validatorInventario;
         this.validatorImportacao = validatorImportacao;
-        this.leitorPlanilhaExcel = leitorPlanilhaExcel;
+        this.leitorPlanilhaResolver = leitorPlanilhaResolver;
         this.importacaoRepository = importacaoRepository;
         this.importacaoMapper = importacaoMapper;
         this.produtoRepository = produtoRepository;
@@ -74,7 +74,10 @@ public class ConfirmarImportacaoUseCase {
         validatorImportacao.validarArquivo(arquivo);
 
         byte[] bytes = lerBytes(arquivo);
-        List<LinhaPlanilhaLida> linhas = leitorPlanilhaExcel.ler(new ByteArrayInputStream(bytes));
+        List<LinhaPlanilhaLida> linhas = leitorPlanilhaResolver.ler(
+                arquivo.getOriginalFilename(),
+                new ByteArrayInputStream(bytes)
+        );
         validatorImportacao.validarLinhasParaConfirmacao(linhas);
 
         inventarioItemRepository.deleteByInventarioId(inventarioId);
@@ -144,7 +147,7 @@ public class ConfirmarImportacaoUseCase {
             int totalLinhas,
             UUID usuarioId
     ) {
-        String hash = leitorPlanilhaExcel.calcularSha256(bytes);
+        String hash = leitorPlanilhaResolver.calcularSha256(bytes);
         Importacao importacao = new Importacao(
                 UUID.randomUUID(),
                 inventarioId,

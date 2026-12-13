@@ -2,14 +2,17 @@ package com.easyinventory.empresa.api.controller;
 
 import com.easyinventory.empresa.api.dto.CriarEmpresaRequest;
 import com.easyinventory.empresa.api.dto.EmpresaResponse;
+import com.easyinventory.empresa.api.dto.UsuarioEmpresaResponse;
 import com.easyinventory.empresa.application.usecase.CriarEmpresaUseCase;
 import com.easyinventory.empresa.application.usecase.ListarMinhasEmpresasUseCase;
+import com.easyinventory.empresa.application.usecase.ListarUsuariosEmpresaUseCase;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,13 +27,16 @@ public class EmpresaController {
 
     private final CriarEmpresaUseCase criarEmpresaUseCase;
     private final ListarMinhasEmpresasUseCase listarMinhasEmpresasUseCase;
+    private final ListarUsuariosEmpresaUseCase listarUsuariosEmpresaUseCase;
 
     public EmpresaController(
             CriarEmpresaUseCase criarEmpresaUseCase,
-            ListarMinhasEmpresasUseCase listarMinhasEmpresasUseCase
+            ListarMinhasEmpresasUseCase listarMinhasEmpresasUseCase,
+            ListarUsuariosEmpresaUseCase listarUsuariosEmpresaUseCase
     ) {
         this.criarEmpresaUseCase = criarEmpresaUseCase;
         this.listarMinhasEmpresasUseCase = listarMinhasEmpresasUseCase;
+        this.listarUsuariosEmpresaUseCase = listarUsuariosEmpresaUseCase;
     }
 
     @PostMapping
@@ -47,5 +53,15 @@ public class EmpresaController {
     public ResponseEntity<List<EmpresaResponse>> listarMinhas(Authentication authentication) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
         return ResponseEntity.ok(listarMinhasEmpresasUseCase.executar(usuarioId));
+    }
+
+    @GetMapping("/{empresaId}/usuarios")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    public ResponseEntity<List<UsuarioEmpresaResponse>> listarUsuarios(
+            @PathVariable UUID empresaId,
+            Authentication authentication
+    ) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(listarUsuariosEmpresaUseCase.executar(empresaId, usuarioId));
     }
 }

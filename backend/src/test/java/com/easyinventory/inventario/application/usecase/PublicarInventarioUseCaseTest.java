@@ -1,5 +1,7 @@
 package com.easyinventory.inventario.application.usecase;
 
+import com.easyinventory.contagem.infrastructure.repository.ContagemItemRepository;
+import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
 import com.easyinventory.inventario.api.dto.InventarioResponse;
 import com.easyinventory.inventario.application.mapper.InventarioMapper;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
@@ -23,6 +25,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,6 +40,12 @@ class PublicarInventarioUseCaseTest {
     @Mock
     private InventarioItemRepository inventarioItemRepository;
 
+    @Mock
+    private ContagemRepository contagemRepository;
+
+    @Mock
+    private ContagemItemRepository contagemItemRepository;
+
     private PublicarInventarioUseCase useCase;
 
     @BeforeEach
@@ -45,12 +54,14 @@ class PublicarInventarioUseCaseTest {
                 validatorInventario,
                 inventarioRepository,
                 inventarioItemRepository,
+                contagemRepository,
+                contagemItemRepository,
                 new InventarioMapper()
         );
     }
 
     @Test
-    void devePublicarInventarioEIniciarPrimeiraEtapaNosItens() {
+    void devePublicarInventarioECriarContagemEtapa1() {
         UUID usuarioId = UUID.randomUUID();
         UUID inventarioId = UUID.randomUUID();
         Inventario inventario = new Inventario(
@@ -76,6 +87,7 @@ class PublicarInventarioUseCaseTest {
         when(validatorInventario.validarAcessoInventario(inventarioId, usuarioId)).thenReturn(inventario);
         when(inventarioItemRepository.findByInventarioIdOrderByDescricaoSnapshotAsc(inventarioId))
                 .thenReturn(List.of(item));
+        when(contagemRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(inventarioRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         InventarioResponse response = useCase.executar(inventarioId, usuarioId);
@@ -84,5 +96,7 @@ class PublicarInventarioUseCaseTest {
         assertNotNull(response.publicadoEm());
         assertEquals(StatusInventarioItem.EM_CONTAGEM, item.getStatus());
         assertEquals((short) 1, item.getEtapaAtual());
+        verify(contagemRepository).save(any());
+        verify(contagemItemRepository).saveAll(any());
     }
 }
