@@ -3,6 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
@@ -15,6 +16,7 @@ import {
   TipoMovimentoContagem
 } from '../../models/contagem.models';
 import { ContagemService } from '../../services/contagem.service';
+import { CameraScannerComponent } from '../camera-scanner/camera-scanner.component';
 
 @Component({
   selector: 'app-contagem-mobile',
@@ -24,11 +26,13 @@ import { ContagemService } from '../../services/contagem.service';
     FormsModule,
     CardModule,
     ButtonModule,
+    DialogModule,
     DropdownModule,
     InputTextModule,
     MessageModule,
     SkeletonModule,
-    TagModule
+    TagModule,
+    CameraScannerComponent
   ],
   templateUrl: './contagem-mobile.component.html',
   styleUrl: './contagem-mobile.component.scss'
@@ -48,6 +52,7 @@ export class ContagemMobileComponent implements OnInit {
   contagemSelecionadaId: string | null = null;
   codigoDigitado = '';
   quantidadeManual = '';
+  scannerVisivel = false;
 
   readonly contagemSelecionada = computed(() =>
     this.minhasContagens().find((c) => c.contagemId === this.contagemSelecionadaId) ?? null
@@ -126,15 +131,23 @@ export class ContagemMobileComponent implements OnInit {
   buscarPorCodigo(): void {
     const codigo = this.codigoDigitado.trim();
     if (!codigo) return;
-
-    const encontrado = this.itens().find((i) => i.codigoBarras === codigo);
     this.codigoDigitado = '';
+    this.processarCodigoLido(codigo, 'COLETOR');
+  }
+
+  aoLerCodigoPelaCamera(codigo: string): void {
+    this.scannerVisivel = false;
+    this.processarCodigoLido(codigo, 'CAMERA');
+  }
+
+  private processarCodigoLido(codigo: string, origem: OrigemMovimentoContagem): void {
+    const encontrado = this.itens().find((i) => i.codigoBarras === codigo);
     if (!encontrado) {
       this.erro.set(`Código "${codigo}" não pertence à sua lista nesta etapa.`);
       return;
     }
     this.selecionarItem(encontrado);
-    this.registrarMovimento(encontrado, 'INCREMENTO', 1, 'COLETOR');
+    this.registrarMovimento(encontrado, 'INCREMENTO', 1, origem);
   }
 
   aplicarAjusteManual(item: ItemContagemCegaDto): void {

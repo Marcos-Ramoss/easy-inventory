@@ -1,0 +1,16 @@
+<div class="scanner-wrapper flex flex-column gap-3">
+  @if (erroCamera()) {
+    <p-message severity="error" [text]="erroCamera()!" styleClass="w-full" />
+  } @else {
+    <div class="video-container border-round overflow-hidden relative surface-900">
+      <video #videoElement class="scanner-video w-full h-full" playsinline muted></video>
+      <div class="scanner-guide"></div>
+    </div>
+    <p class="text-center text-sm text-600 m-0">
+      Aponte a câmera para o código de barras.
+      @if (ultimoCodigo()) {
+        <strong class="block text-primary mt-1">Última leitura: {{ ultimoCodigo() }}</strong>
+      }
+    </p>
+  }
+</div>

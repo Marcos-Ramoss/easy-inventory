@@ -1,0 +1,21 @@
+.video-container {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 55dvh;
+}
+
+.scanner-video {
+  object-fit: cover;
+  display: block;
+}
+
+.scanner-guide {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 50%;
+  height: 2px;
+  background-color: rgba(239, 68, 68, 0.85);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+  pointer-events: none;
+}

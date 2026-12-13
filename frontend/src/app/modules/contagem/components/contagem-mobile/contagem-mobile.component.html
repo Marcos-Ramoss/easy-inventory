@@ -46,25 +46,34 @@
   </p-card>
 
   @if (contagemSelecionada()) {
-    <!-- Busca por código / leitor Bluetooth -->
+    <!-- Busca por código / leitor Bluetooth / Câmera -->
     <p-card>
-      <div class="flex flex-column gap-2">
-        <label for="codigoBarras" class="text-sm font-medium text-700">Código de barras ou leitor BT/USB</label>
-        <div class="flex gap-2">
-          <input
-            id="codigoBarras"
-            type="text"
-            pInputText
-            [(ngModel)]="codigoDigitado"
-            (keyup.enter)="buscarPorCodigo()"
-            placeholder="Bipe ou digite o código"
-            class="flex-1 touch-control"
-            autocomplete="off" />
-          <p-button
-            label="Buscar"
-            icon="pi pi-search"
-            styleClass="touch-control"
-            (onClick)="buscarPorCodigo()" />
+      <div class="flex flex-column gap-3">
+        <p-button
+          label="Escanear pela câmera"
+          icon="pi pi-camera"
+          severity="primary"
+          styleClass="w-full touch-control text-lg"
+          (onClick)="scannerVisivel = true" />
+
+        <div class="flex flex-column gap-2">
+          <label for="codigoBarras" class="text-sm font-medium text-700">Código de barras ou leitor BT/USB</label>
+          <div class="flex gap-2">
+            <input
+              id="codigoBarras"
+              type="text"
+              pInputText
+              [(ngModel)]="codigoDigitado"
+              (keyup.enter)="buscarPorCodigo()"
+              placeholder="Bipe ou digite o código"
+              class="flex-1 touch-control"
+              autocomplete="off" />
+            <p-button
+              label="Buscar"
+              icon="pi pi-search"
+              styleClass="touch-control"
+              (onClick)="buscarPorCodigo()" />
+          </div>
         </div>
       </div>
     </p-card>
@@ -76,69 +85,69 @@
       </p-card>
     } @else {
       @if (itemSelecionado(); as item) {
-      <p-card styleClass="item-ativo-card">
-        <div class="flex flex-column gap-3">
-          <div class="flex justify-content-between align-items-start gap-2">
-            <div>
-              <div class="font-bold text-900 text-lg">{{ item.produto }}</div>
-              <div class="text-xs text-600 mt-1">
-                {{ item.codigoBarras || 'Sem código' }}
-                @if (item.local) { · {{ item.local }} }
+        <p-card styleClass="item-ativo-card">
+          <div class="flex flex-column gap-3">
+            <div class="flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="font-bold text-900 text-lg">{{ item.produto }}</div>
+                <div class="text-xs text-600 mt-1">
+                  {{ item.codigoBarras || 'Sem código' }}
+                  @if (item.local) { · {{ item.local }} }
+                </div>
               </div>
+              <p-tag
+                [value]="item.quantidadeContada === null ? 'Não contado' : item.quantidadeContada + ' un'"
+                [severity]="item.quantidadeContada === null ? 'warning' : 'success'" />
             </div>
-            <p-tag
-              [value]="item.quantidadeContada === null ? 'Não contado' : item.quantidadeContada + ' un'"
-              [severity]="item.quantidadeContada === null ? 'warning' : 'success'" />
-          </div>
 
-          <div class="flex align-items-center justify-content-center gap-3">
-            <p-button
-              icon="pi pi-minus"
-              [rounded]="true"
-              severity="secondary"
-              styleClass="qty-btn"
-              [disabled]="salvando() || (item.quantidadeContada ?? 0) === 0"
-              (onClick)="registrarMovimento(item, 'DECREMENTO', 1)" />
-            <div class="text-center qty-display">
-              <div class="text-4xl font-bold text-900">{{ item.quantidadeContada ?? '—' }}</div>
-              <div class="text-xs text-500">unid.</div>
+            <div class="flex align-items-center justify-content-center gap-3">
+              <p-button
+                icon="pi pi-minus"
+                [rounded]="true"
+                severity="secondary"
+                styleClass="qty-btn"
+                [disabled]="salvando() || (item.quantidadeContada ?? 0) === 0"
+                (onClick)="registrarMovimento(item, 'DECREMENTO', 1)" />
+              <div class="text-center qty-display">
+                <div class="text-4xl font-bold text-900">{{ item.quantidadeContada ?? '—' }}</div>
+                <div class="text-xs text-500">unid.</div>
+              </div>
+              <p-button
+                icon="pi pi-plus"
+                [rounded]="true"
+                severity="primary"
+                styleClass="qty-btn"
+                [disabled]="salvando()"
+                (onClick)="registrarMovimento(item, 'INCREMENTO', 1)" />
             </div>
-            <p-button
-              icon="pi pi-plus"
-              [rounded]="true"
-              severity="primary"
-              styleClass="qty-btn"
-              [disabled]="salvando()"
-              (onClick)="registrarMovimento(item, 'INCREMENTO', 1)" />
-          </div>
 
-          <div class="flex gap-2 align-items-center">
-            <input
-              type="text"
-              inputmode="numeric"
-              pInputText
-              [(ngModel)]="quantidadeManual"
-              (keyup.enter)="aplicarAjusteManual(item)"
-              placeholder="Informar qtd. exata"
-              class="flex-1 touch-control" />
-            <p-button
-              label="Definir"
-              icon="pi pi-check"
-              styleClass="touch-control"
-              [disabled]="salvando()"
-              (onClick)="aplicarAjusteManual(item)" />
-          </div>
+            <div class="flex gap-2 align-items-center">
+              <input
+                type="text"
+                inputmode="numeric"
+                pInputText
+                [(ngModel)]="quantidadeManual"
+                (keyup.enter)="aplicarAjusteManual(item)"
+                placeholder="Informar qtd. exata"
+                class="flex-1 touch-control" />
+              <p-button
+                label="Definir"
+                icon="pi pi-check"
+                styleClass="touch-control"
+                [disabled]="salvando()"
+                (onClick)="aplicarAjusteManual(item)" />
+            </div>
 
-          <p-button
-            label="Confirmar ausência física (Zero)"
-            icon="pi pi-ban"
-            [outlined]="true"
-            severity="warning"
-            styleClass="w-full touch-control"
-            [disabled]="salvando()"
-            (onClick)="registrarMovimento(item, 'CONFIRMACAO_ZERO', 0)" />
-        </div>
-      </p-card>
+            <p-button
+              label="Confirmar ausência física (Zero)"
+              icon="pi pi-ban"
+              [outlined]="true"
+              severity="warning"
+              styleClass="w-full touch-control"
+              [disabled]="salvando()"
+              (onClick)="registrarMovimento(item, 'CONFIRMACAO_ZERO', 0)" />
+          </div>
+        </p-card>
       }
     }
 
@@ -181,4 +190,25 @@
         (onClick)="recarregarAtual()" />
     </div>
   }
+
+  <!-- Modal da câmera -->
+  <p-dialog
+    header="Leitor de Código de Barras"
+    [(visible)]="scannerVisivel"
+    [modal]="true"
+    [dismissableMask]="true"
+    [style]="{ width: '480px', maxWidth: '95vw' }">
+    @if (scannerVisivel) {
+      <app-camera-scanner (codigoLido)="aoLerCodigoPelaCamera($event)" />
+    }
+    <ng-template pTemplate="footer">
+      <p-button
+        label="Fechar câmera"
+        icon="pi pi-times"
+        [outlined]="true"
+        severity="secondary"
+        styleClass="w-full touch-control"
+        (onClick)="scannerVisivel = false" />
+    </ng-template>
+  </p-dialog>
 </div>
