@@ -114,4 +114,33 @@ class FinalizarContagemUseCaseTest {
         assertEquals(1, res.getItensAnaliseSupervisor());
         assertEquals(StatusInventarioItem.ANALISE_SUPERVISOR, item.getStatus());
     }
+
+    @Test
+    void deveValidarNaSegundaRodadaQuandoBaterComSistemaSemAbrirTerceira() {
+        UUID invId = UUID.randomUUID();
+        UUID r2Id = UUID.randomUUID();
+        UUID user1 = UUID.randomUUID();
+        UUID user2 = UUID.randomUUID();
+
+        ContagemRodada r2 = new ContagemRodada(r2Id, invId, (short) 2, false, OffsetDateTime.now(), null, null);
+        ItemInventario item = new ItemInventario(UUID.randomUUID(), invId, "7894", "S4", "Boné", 50, "UN", "C-01", 2, StatusInventarioItem.RECONTAGEM);
+
+        Contagem c1 = new Contagem(UUID.randomUUID(), item.getId(), invId, UUID.randomUUID(), (short) 1, user1, StatusContagemLinha.CONTADO);
+        c1.registrarQuantidade(49, UUID.randomUUID(), null, OffsetDateTime.now());
+        Contagem c2 = new Contagem(UUID.randomUUID(), item.getId(), invId, r2Id, (short) 2, user2, StatusContagemLinha.CONTADO);
+        c2.registrarQuantidade(50, UUID.randomUUID(), null, OffsetDateTime.now());
+
+        when(validatorContagem.validarRodadaAberta(r2Id)).thenReturn(r2);
+        when(contagemRepository.findByRodadaId(r2Id)).thenReturn(List.of(c2));
+        when(itemInventarioRepository.findByInventarioIdOrderByLinhaAsc(invId)).thenReturn(List.of(item));
+        when(contagemRepository.findByInventarioId(invId)).thenReturn(List.of(c1, c2));
+        when(contagemRodadaRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        FinalizarContagemResult res = useCase.executar(r2Id, user2);
+
+        assertEquals(1, res.getItensValidados());
+        assertEquals(0, res.getItensParaRecontagem());
+        assertEquals(StatusInventarioItem.VALIDADO, item.getStatus());
+        assertEquals(50, item.getQuantidadeValidada());
+    }
 }

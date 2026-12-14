@@ -64,18 +64,22 @@ public class ValidatorContagem {
         return item;
     }
 
-    public int calcularNovaQuantidade(Integer atual, TipoMovimentoContagem tipo, int delta) {
-        int base = atual != null ? atual : 0;
-        int nova = switch (tipo) {
-            case INCREMENTO -> base + delta;
-            case DECREMENTO -> base - delta;
-            case AJUSTE -> delta;
+    public int calcularNovaQuantidade(
+            Integer quantidadeAtual,
+            TipoMovimentoContagem tipoMovimento,
+            int quantidadeInformada
+    ) {
+        int quantidadeBase = quantidadeAtual != null ? quantidadeAtual : 0;
+        int novaQuantidade = switch (tipoMovimento) {
+            case INCREMENTO -> quantidadeBase + quantidadeInformada;
+            case DECREMENTO -> quantidadeBase - quantidadeInformada;
+            case AJUSTE -> quantidadeInformada;
             case CONFIRMACAO_ZERO -> 0;
         };
-        if (nova < 0) {
+        if (novaQuantidade < 0) {
             throw new QuantidadeInvalidaException("A quantidade contada não pode ser negativa.");
         }
-        return nova;
+        return novaQuantidade;
     }
 
     public void validarTodosItensContados(List<Contagem> itens) {
