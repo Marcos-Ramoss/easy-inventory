@@ -2,13 +2,13 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { FileSelectEvent, FileUploadModule } from 'primeng/fileupload';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputTextareaModule } from 'primeng/inputtextarea';
-import { MessageModule } from 'primeng/message';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -38,8 +38,7 @@ import { InventarioService } from '../../services/inventario.service';
     MultiSelectModule,
     TagModule,
     TableModule,
-    FileUploadModule,
-    MessageModule
+    FileUploadModule
   ],
   templateUrl: './importacao-inventario.component.html',
   styleUrl: './importacao-inventario.component.scss'
@@ -49,6 +48,7 @@ export class ImportacaoInventarioComponent implements OnInit {
   private readonly inventarioService = inject(InventarioService);
   private readonly contagemService = inject(ContagemService);
   private readonly clienteService = inject(ClienteService);
+  private readonly messageService = inject(MessageService);
 
   readonly detalhe = signal<InventarioDetalheDto | null>(null);
   readonly preview = signal<ImportacaoPreviewDto | null>(null);
@@ -64,8 +64,6 @@ export class ImportacaoInventarioComponent implements OnInit {
   readonly resolvendoExcecao = signal(false);
   readonly finalizandoInventario = signal(false);
   readonly exportando = signal(false);
-  readonly erro = signal<string | null>(null);
-  readonly mensagemSucesso = signal<string | null>(null);
 
   readonly podeFinalizar = computed(() => {
     const det = this.detalhe();
@@ -74,6 +72,17 @@ export class ImportacaoInventarioComponent implements OnInit {
     }
     return det.itens.length > 0 && det.itens.every((i) => i.status === 'VALIDADO');
   });
+
+  readonly totalProdutosReconciliacao = computed(() => this.divergencias().length);
+  readonly totalSemDivergencia = computed(
+    () => this.divergencias().filter((d) => d.status === 'VALIDADO' && d.diferenca === 0).length
+  );
+  readonly totalComDivergencia = computed(
+    () =>
+      this.divergencias().filter(
+        (d) => (d.diferenca !== null && d.diferenca !== 0) || d.status === 'ANALISE_SUPERVISOR'
+      ).length
+  );
 
   labelDistribuir(rodada: ContagemEtapaResumoDto): string {
     if (rodada.numeroContagem === 1) {
@@ -108,7 +117,12 @@ export class ImportacaoInventarioComponent implements OnInit {
           this.carregarOperacao(det.resumo.clienteId);
         }
       },
-      error: () => this.erro.set('Não foi possível carregar os detalhes do inventário.')
+      error: () =>
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os detalhes do inventário.'
+        })
     });
   }
 
@@ -128,48 +142,65 @@ export class ImportacaoInventarioComponent implements OnInit {
     const file = event.files?.[0];
     if (!file) return;
     this.arquivoSelecionado = file;
-    this.erro.set(null);
-    this.mensagemSucesso.set(null);
 
     this.inventarioService.previewImportacao(this.inventarioId, file).subscribe({
       next: (prev) => this.preview.set(prev),
-      error: (err) => this.erro.set(err?.error?.message ?? 'Erro ao ler a planilha.')
+      error: (err) =>
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err?.error?.message ?? 'Erro ao ler a planilha.'
+        })
     });
   }
 
   confirmar(): void {
     if (!this.arquivoSelecionado) return;
     this.confirmando.set(true);
-    this.erro.set(null);
 
     this.inventarioService.confirmarImportacao(this.inventarioId, this.arquivoSelecionado).subscribe({
       next: (res) => {
         this.confirmando.set(false);
         this.preview.set(null);
         this.arquivoSelecionado = null;
-        this.mensagemSucesso.set(`${res.totalItensImportados} itens importados com sucesso.`);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Sucesso',
+          detail: `${res.totalItensImportados} itens importados com sucesso.`
+        });
         this.carregarDetalhe();
       },
       error: (err) => {
         this.confirmando.set(false);
-        this.erro.set(err?.error?.message ?? 'Erro ao confirmar importação.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err?.error?.message ?? 'Erro ao confirmar importação.'
+        });
       }
     });
   }
 
   liberar(): void {
     this.liberando.set(true);
-    this.erro.set(null);
 
     this.inventarioService.liberarParaContagem(this.inventarioId).subscribe({
       next: () => {
         this.liberando.set(false);
-        this.mensagemSucesso.set('Inventário liberado! 1ª Rodada criada para distribuição aos operadores.');
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Sucesso',
+          detail: 'Inventário liberado! 1ª Rodada criada para distribuição aos operadores.'
+        });
         this.carregarDetalhe();
       },
       error: (err) => {
         this.liberando.set(false);
-        this.erro.set(err?.error?.message ?? 'Erro ao liberar inventário para contagem.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err?.error?.message ?? 'Erro ao liberar inventário para contagem.'
+        });
       }
     });
   }
@@ -177,41 +208,54 @@ export class ImportacaoInventarioComponent implements OnInit {
   atribuirRodada(rodadaId: string): void {
     if (this.operadoresSelecionadosIds.length === 0) return;
     this.atribuindo.set(true);
-    this.erro.set(null);
 
     this.contagemService.atribuirEmLote(rodadaId, this.operadoresSelecionadosIds).subscribe({
       next: (res) => {
         this.atribuindo.set(false);
         const total = res.reduce((acc, item) => acc + item.totalItensAtribuidos, 0);
-        this.mensagemSucesso.set(`${total} itens distribuídos entre ${res.length} usuário(s) com sucesso.`);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Sucesso',
+          detail: `${total} itens distribuídos entre ${res.length} usuário(s) com sucesso.`
+        });
         this.operadoresSelecionadosIds = [];
         const clienteId = this.detalhe()?.resumo.clienteId;
         if (clienteId) this.carregarOperacao(clienteId);
       },
       error: (err) => {
         this.atribuindo.set(false);
-        this.erro.set(err?.error?.message ?? 'Erro ao distribuir contagem.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err?.error?.message ?? 'Erro ao distribuir contagem.'
+        });
       }
     });
   }
 
   fecharRodada(rodadaId: string): void {
     this.fechandoRodada.set(true);
-    this.erro.set(null);
 
     this.contagemService.finalizar(rodadaId).subscribe({
       next: (res) => {
         this.fechandoRodada.set(false);
-        this.mensagemSucesso.set(
-          `${res.etapaFinalizada}ª rodada fechada: ${res.itensValidados} validado(s), ` +
-          `${res.itensEnviadosRecontagem} enviado(s) para recontagem, ` +
-          `${res.itensAnaliseSupervisor} para análise do supervisor.`
-        );
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Rodada fechada',
+          detail:
+            `${res.etapaFinalizada}ª rodada fechada: ${res.itensValidados} validado(s), ` +
+            `${res.itensEnviadosRecontagem} enviado(s) para recontagem, ` +
+            `${res.itensAnaliseSupervisor} para análise do supervisor.`
+        });
         this.carregarDetalhe();
       },
       error: (err) => {
         this.fechandoRodada.set(false);
-        this.erro.set(err?.error?.message ?? 'Erro ao fechar rodada.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err?.error?.message ?? 'Erro ao fechar rodada.'
+        });
       }
     });
   }
@@ -228,7 +272,6 @@ export class ImportacaoInventarioComponent implements OnInit {
     if (!item || this.quantidadeExcecao === null || !this.justificativaExcecao.trim()) return;
 
     this.resolvendoExcecao.set(true);
-    this.erro.set(null);
 
     this.inventarioService
       .resolverExcecao(this.inventarioId, item.itemId, {
@@ -239,36 +282,50 @@ export class ImportacaoInventarioComponent implements OnInit {
         next: () => {
           this.resolvendoExcecao.set(false);
           this.modalExcecaoVisivel = false;
-          this.mensagemSucesso.set(`Exceção do item "${item.nome}" aprovada e auditada.`);
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Sucesso',
+            detail: `Exceção do item "${item.nome}" aprovada e auditada.`
+          });
           this.carregarDetalhe();
         },
         error: (err) => {
           this.resolvendoExcecao.set(false);
-          this.erro.set(err?.error?.message ?? 'Erro ao resolver exceção.');
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: err?.error?.message ?? 'Erro ao resolver exceção.'
+          });
         }
       });
   }
 
   finalizarInventario(): void {
     this.finalizandoInventario.set(true);
-    this.erro.set(null);
 
     this.inventarioService.finalizar(this.inventarioId).subscribe({
       next: () => {
         this.finalizandoInventario.set(false);
-        this.mensagemSucesso.set('Inventário finalizado com sucesso! Todos os itens estão validados.');
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Sucesso',
+          detail: 'Inventário finalizado com sucesso! Todos os itens estão validados.'
+        });
         this.carregarDetalhe();
       },
       error: (err) => {
         this.finalizandoInventario.set(false);
-        this.erro.set(err?.error?.message ?? 'Erro ao finalizar inventário.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err?.error?.message ?? 'Erro ao finalizar inventário.'
+        });
       }
     });
   }
 
   exportarExcel(): void {
     this.exportando.set(true);
-    this.erro.set(null);
 
     this.inventarioService.exportarRelatorioXlsx(this.inventarioId).subscribe({
       next: (blob) => {
@@ -282,7 +339,11 @@ export class ImportacaoInventarioComponent implements OnInit {
       },
       error: () => {
         this.exportando.set(false);
-        this.erro.set('Erro ao exportar relatório Excel.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Erro ao exportar relatório Excel.'
+        });
       }
     });
   }

@@ -23,13 +23,6 @@
     </div>
   </div>
 
-  @if (mensagemSucesso()) {
-    <p-message severity="success" [text]="mensagemSucesso()!" styleClass="w-full" />
-  }
-  @if (erro()) {
-    <p-message severity="error" [text]="erro()!" styleClass="w-full" />
-  }
-
   <p-card styleClass="hidden md:block">
     <p-table
       [value]="usuarios()"

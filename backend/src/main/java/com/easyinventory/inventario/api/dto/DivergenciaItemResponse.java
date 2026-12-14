@@ -13,11 +13,15 @@ public class DivergenciaItemResponse {
     private UUID itemId;
     private String codigo;
     private String nome;
+    private String unidadeMedida;
     private String endereco;
     private Integer quantidadeSistema;
     private Integer contagem1;
+    private String operador1;
     private Integer contagem2;
+    private String operador2;
     private Integer contagem3;
+    private String operador3;
     private Integer quantidadeValidada;
     private Integer diferenca;
     private Short rodadaValidacao;

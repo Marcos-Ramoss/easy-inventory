@@ -27,13 +27,20 @@ public class ListarClientesUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<Cliente> executar(UUID usuarioId) {
+    public List<Cliente> executar(UUID usuarioId, String busca) {
         Usuario usuario = usuarioRepository.findById(usuarioId).orElseThrow();
-        if (usuario.getPerfil() == PerfilUsuario.ADMIN) {
-            return clienteRepository.findAll(Sort.by("nome"));
+        List<Cliente> clientes = usuario.getPerfil() == PerfilUsuario.ADMIN
+                ? clienteRepository.findAll(Sort.by("nome"))
+                : clienteRepository.findById(usuario.getClienteId()).map(List::of).orElse(List.of());
+
+        if (busca == null || busca.isBlank()) {
+            return clientes;
         }
-        return clienteRepository.findById(usuario.getClienteId())
-                .map(List::of)
-                .orElse(List.of());
+        String termo = busca.trim().toLowerCase();
+        String digitos = termo.replaceAll("\\D", "");
+        return clientes.stream()
+                .filter(c -> c.getNome().toLowerCase().contains(termo)
+                        || (!digitos.isEmpty() && c.getCnpj() != null && c.getCnpj().contains(digitos)))
+                .toList();
     }
 }

@@ -1,12 +1,15 @@
 package com.easyinventory.cliente.api.controller;
 
+import com.easyinventory.cliente.api.dto.AtualizarClienteRequest;
 import com.easyinventory.cliente.api.dto.ClienteResponse;
 import com.easyinventory.cliente.api.dto.CriarClienteRequest;
 import com.easyinventory.cliente.api.dto.CriarUsuarioClienteRequest;
 import com.easyinventory.cliente.api.dto.UsuarioClienteResponse;
 import com.easyinventory.cliente.application.mapper.ClienteMapper;
+import com.easyinventory.cliente.application.usecase.AtualizarClienteUseCase;
 import com.easyinventory.cliente.application.usecase.CriarClienteUseCase;
 import com.easyinventory.cliente.application.usecase.CriarUsuarioClienteUseCase;
+import com.easyinventory.cliente.application.usecase.ExcluirClienteUseCase;
 import com.easyinventory.cliente.application.usecase.ListarClientesUseCase;
 import com.easyinventory.cliente.application.usecase.ListarUsuariosClienteUseCase;
 import jakarta.validation.Valid;
@@ -14,11 +17,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -29,6 +35,8 @@ import java.util.UUID;
 public class ClienteController {
 
     private final CriarClienteUseCase criarClienteUseCase;
+    private final AtualizarClienteUseCase atualizarClienteUseCase;
+    private final ExcluirClienteUseCase excluirClienteUseCase;
     private final ListarClientesUseCase listarClientesUseCase;
     private final ListarUsuariosClienteUseCase listarUsuariosClienteUseCase;
     private final CriarUsuarioClienteUseCase criarUsuarioClienteUseCase;
@@ -36,12 +44,16 @@ public class ClienteController {
 
     public ClienteController(
             CriarClienteUseCase criarClienteUseCase,
+            AtualizarClienteUseCase atualizarClienteUseCase,
+            ExcluirClienteUseCase excluirClienteUseCase,
             ListarClientesUseCase listarClientesUseCase,
             ListarUsuariosClienteUseCase listarUsuariosClienteUseCase,
             CriarUsuarioClienteUseCase criarUsuarioClienteUseCase,
             ClienteMapper clienteMapper
     ) {
         this.criarClienteUseCase = criarClienteUseCase;
+        this.atualizarClienteUseCase = atualizarClienteUseCase;
+        this.excluirClienteUseCase = excluirClienteUseCase;
         this.listarClientesUseCase = listarClientesUseCase;
         this.listarUsuariosClienteUseCase = listarUsuariosClienteUseCase;
         this.criarUsuarioClienteUseCase = criarUsuarioClienteUseCase;
@@ -56,12 +68,32 @@ public class ClienteController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ClienteResponse>> listar(Authentication authentication) {
+    public ResponseEntity<List<ClienteResponse>> listar(
+            @RequestParam(required = false) String busca,
+            Authentication authentication
+    ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        List<ClienteResponse> responses = listarClientesUseCase.executar(usuarioId).stream()
+        List<ClienteResponse> responses = listarClientesUseCase.executar(usuarioId, busca).stream()
                 .map(clienteMapper::toResponse)
                 .toList();
         return ResponseEntity.ok(responses);
+    }
+
+    @PutMapping("/{clienteId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ClienteResponse> atualizar(
+            @PathVariable UUID clienteId,
+            @Valid @RequestBody AtualizarClienteRequest request
+    ) {
+        var cliente = atualizarClienteUseCase.executar(clienteMapper.toCommand(clienteId, request));
+        return ResponseEntity.ok(clienteMapper.toResponse(cliente));
+    }
+
+    @DeleteMapping("/{clienteId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> excluir(@PathVariable UUID clienteId) {
+        excluirClienteUseCase.executar(clienteId);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{clienteId}/usuarios")

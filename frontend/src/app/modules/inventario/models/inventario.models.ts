@@ -68,11 +68,15 @@ export interface DivergenciaItemDto {
   itemId: string;
   codigo: string;
   nome: string;
+  unidadeMedida: string | null;
   endereco: string | null;
   quantidadeSistema: number;
   contagem1: number | null;
+  operador1: string | null;
   contagem2: number | null;
+  operador2: string | null;
   contagem3: number | null;
+  operador3: string | null;
   quantidadeValidada: number | null;
   diferenca: number | null;
   rodadaValidacao: number | null;

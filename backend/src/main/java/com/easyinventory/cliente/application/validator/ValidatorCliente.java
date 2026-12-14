@@ -5,6 +5,7 @@ import com.easyinventory.auth.domain.model.Usuario;
 import com.easyinventory.auth.infrastructure.repository.UsuarioRepository;
 import com.easyinventory.cliente.domain.exception.AcessoClienteNegadoException;
 import com.easyinventory.cliente.domain.exception.ClienteNaoEncontradoException;
+import com.easyinventory.cliente.domain.exception.CnpjJaCadastradoException;
 import com.easyinventory.cliente.infrastructure.repository.ClienteRepository;
 import org.springframework.stereotype.Component;
 
@@ -38,6 +39,18 @@ public class ValidatorCliente {
                 .orElseThrow(() -> new AcessoClienteNegadoException("Usuário não encontrado."));
         if (!clienteId.equals(usuario.getClienteId()) && usuario.getPerfil() != PerfilUsuario.ADMIN) {
             throw new AcessoClienteNegadoException("Usuário selecionado não pertence a este cliente.");
+        }
+    }
+
+    public void validarCnpjUnico(String cnpjNormalizado, UUID clienteIdIgnorado) {
+        if (cnpjNormalizado == null || cnpjNormalizado.isBlank()) {
+            return;
+        }
+        boolean jaExiste = clienteIdIgnorado == null
+                ? clienteRepository.existsByCnpj(cnpjNormalizado)
+                : clienteRepository.existsByCnpjAndIdNot(cnpjNormalizado, clienteIdIgnorado);
+        if (jaExiste) {
+            throw new CnpjJaCadastradoException("Já existe um cliente cadastrado com este CNPJ.");
         }
     }
 }

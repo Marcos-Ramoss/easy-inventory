@@ -5,6 +5,17 @@ export interface ClienteDto {
   status: string;
 }
 
+export interface CriarClientePayload {
+  nome: string;
+  cnpj?: string | null;
+}
+
+export interface AtualizarClientePayload {
+  nome: string;
+  cnpj?: string | null;
+  status: 'ATIVO' | 'INATIVO';
+}
+
 export interface UsuarioClienteDto {
   usuarioId: string;
   nome: string;

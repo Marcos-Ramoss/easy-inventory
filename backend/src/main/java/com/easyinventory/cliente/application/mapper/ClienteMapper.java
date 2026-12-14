@@ -1,10 +1,12 @@
 package com.easyinventory.cliente.application.mapper;
 
 import com.easyinventory.auth.domain.model.Usuario;
+import com.easyinventory.cliente.api.dto.AtualizarClienteRequest;
 import com.easyinventory.cliente.api.dto.ClienteResponse;
 import com.easyinventory.cliente.api.dto.CriarClienteRequest;
 import com.easyinventory.cliente.api.dto.CriarUsuarioClienteRequest;
 import com.easyinventory.cliente.api.dto.UsuarioClienteResponse;
+import com.easyinventory.cliente.application.command.AtualizarClienteCommand;
 import com.easyinventory.cliente.application.command.CriarClienteCommand;
 import com.easyinventory.cliente.application.command.CriarUsuarioClienteCommand;
 import com.easyinventory.cliente.domain.model.Cliente;
@@ -19,6 +21,15 @@ public class ClienteMapper {
         return new CriarClienteCommand(
                 request.getNome().trim(),
                 request.getCnpj() != null ? request.getCnpj().trim() : null
+        );
+    }
+
+    public AtualizarClienteCommand toCommand(UUID clienteId, AtualizarClienteRequest request) {
+        return new AtualizarClienteCommand(
+                clienteId,
+                request.getNome().trim(),
+                request.getCnpj() != null ? request.getCnpj().trim() : null,
+                request.getStatus().trim().toUpperCase()
         );
     }
 

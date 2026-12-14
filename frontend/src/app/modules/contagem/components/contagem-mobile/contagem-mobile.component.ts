@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
@@ -38,6 +39,7 @@ import { CameraScannerComponent } from '../camera-scanner/camera-scanner.compone
 })
 export class ContagemMobileComponent implements OnInit {
   private readonly contagemService = inject(ContagemService);
+  private readonly messageService = inject(MessageService);
 
   readonly minhasContagens = signal<MinhaContagemDto[]>([]);
   readonly itens = signal<ItemContagemCegaDto[]>([]);
@@ -46,8 +48,6 @@ export class ContagemMobileComponent implements OnInit {
   readonly carregandoItens = signal(false);
   readonly salvando = signal(false);
   readonly finalizando = signal(false);
-  readonly erro = signal<string | null>(null);
-  readonly feedback = signal<string | null>(null);
 
   rodadaSelecionadaId: string | null = null;
   codigoDigitado = '';
@@ -78,7 +78,6 @@ export class ContagemMobileComponent implements OnInit {
 
   carregarMinhasContagens(): void {
     this.carregandoLista.set(true);
-    this.erro.set(null);
 
     this.contagemService.minhas().subscribe({
       next: (lista) => {
@@ -91,7 +90,11 @@ export class ContagemMobileComponent implements OnInit {
       },
       error: () => {
         this.carregandoLista.set(false);
-        this.erro.set('Não foi possível carregar suas contagens.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar suas contagens.'
+        });
       }
     });
   }
@@ -104,7 +107,6 @@ export class ContagemMobileComponent implements OnInit {
 
   carregarItens(rodadaId: string): void {
     this.carregandoItens.set(true);
-    this.erro.set(null);
 
     this.contagemService.listarItensCegos(rodadaId).subscribe({
       next: (lista) => {
@@ -116,7 +118,11 @@ export class ContagemMobileComponent implements OnInit {
       },
       error: (err) => {
         this.carregandoItens.set(false);
-        this.erro.set(err?.error?.message ?? 'Erro ao carregar os itens da contagem.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err?.error?.message ?? 'Erro ao carregar os itens da contagem.'
+        });
       }
     });
   }
@@ -141,7 +147,11 @@ export class ContagemMobileComponent implements OnInit {
   private processarCodigoLido(codigo: string, origem: string): void {
     const encontrado = this.itens().find((i) => i.codigo === codigo);
     if (!encontrado) {
-      this.erro.set(`Código "${codigo}" não pertence à sua lista nesta rodada.`);
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Código não encontrado',
+        detail: `Código "${codigo}" não pertence à sua lista nesta rodada.`
+      });
       return;
     }
     this.selecionarItem(encontrado);
@@ -151,12 +161,20 @@ export class ContagemMobileComponent implements OnInit {
   aplicarAjusteManual(item: ItemContagemCegaDto): void {
     const texto = String(this.quantidadeManual ?? '').trim();
     if (texto === '') {
-      this.erro.set('Informe a quantidade contada.');
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Atenção',
+        detail: 'Informe a quantidade contada.'
+      });
       return;
     }
     const valor = Number(texto);
     if (!Number.isInteger(valor) || valor < 0) {
-      this.erro.set('Informe uma quantidade inteira não negativa.');
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Atenção',
+        detail: 'Informe uma quantidade inteira não negativa.'
+      });
       return;
     }
     this.registrarMovimento(item, 'AJUSTE', valor, 'MANUAL');
@@ -171,8 +189,6 @@ export class ContagemMobileComponent implements OnInit {
     if (!this.rodadaSelecionadaId) return;
 
     this.salvando.set(true);
-    this.erro.set(null);
-    this.feedback.set(null);
 
     this.contagemService
       .registrarMovimento(this.rodadaSelecionadaId, item.contagemId, tipo, delta, observacao)
@@ -187,7 +203,11 @@ export class ContagemMobileComponent implements OnInit {
             )
           );
           this.quantidadeManual = String(res.quantidadeNova);
-          this.feedback.set(`${item.nome}: ${res.quantidadeNova} un registradas.`);
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Registrado',
+            detail: `${item.nome}: ${res.quantidadeNova} un registradas.`
+          });
           if (navigator.vibrate) navigator.vibrate(40);
           if (tipo === 'AJUSTE') {
             this.avancarParaProximoPendente(res.contagemId);
@@ -195,7 +215,11 @@ export class ContagemMobileComponent implements OnInit {
         },
         error: (err) => {
           this.salvando.set(false);
-          this.erro.set(err?.error?.message ?? 'Erro ao registrar quantidade.');
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: err?.error?.message ?? 'Erro ao registrar quantidade.'
+          });
         }
       });
   }
@@ -216,8 +240,6 @@ export class ContagemMobileComponent implements OnInit {
     if (!this.rodadaSelecionadaId) return;
 
     this.finalizando.set(true);
-    this.erro.set(null);
-    this.feedback.set(null);
 
     this.contagemService.finalizarOperador(this.rodadaSelecionadaId).subscribe({
       next: (atualizada) => {
@@ -225,11 +247,19 @@ export class ContagemMobileComponent implements OnInit {
         this.minhasContagens.update((lista) =>
           lista.map((c) => (c.rodadaId === atualizada.rodadaId ? atualizada : c))
         );
-        this.feedback.set('Contagem finalizada! Obrigado.');
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Sucesso',
+          detail: 'Contagem finalizada! Obrigado.'
+        });
       },
       error: (err) => {
         this.finalizando.set(false);
-        this.erro.set(err?.error?.message ?? 'Não foi possível finalizar a contagem.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err?.error?.message ?? 'Não foi possível finalizar a contagem.'
+        });
       }
     });
   }

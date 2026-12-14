@@ -43,4 +43,17 @@ public class Cliente {
         this.status = status;
         this.criadoEm = criadoEm;
     }
+
+    public void atualizarDados(String nome, String cnpj, String status) {
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("Nome do cliente é obrigatório.");
+        }
+        String statusNormalizado = (status == null || status.isBlank()) ? "ATIVO" : status.trim().toUpperCase();
+        if (!"ATIVO".equals(statusNormalizado) && !"INATIVO".equals(statusNormalizado)) {
+            throw new IllegalArgumentException("Status inválido. Use ATIVO ou INATIVO.");
+        }
+        this.nome = nome.trim();
+        this.cnpj = Cnpj.normalizarOuNulo(cnpj);
+        this.status = statusNormalizado;
+    }
 }

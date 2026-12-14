@@ -1,0 +1,192 @@
+<p-confirmDialog />
+
+<div class="flex flex-column gap-4">
+  <div class="flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+      <h2 class="m-0 text-2xl font-bold text-900">Clientes / Empresas</h2>
+      <p class="m-0 text-600 text-sm">Gerencie as empresas cadastradas na plataforma</p>
+    </div>
+
+    <p-button
+      label="Novo cliente"
+      icon="pi pi-plus"
+      styleClass="touch-control"
+      (onClick)="abrirModalNovo()" />
+  </div>
+
+  <!-- Busca com botões explícitos (mobile-first) -->
+  <p-card>
+    <form (ngSubmit)="pesquisar()" class="flex flex-column md:flex-row gap-2">
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="termoBusca"
+        name="termoBusca"
+        placeholder="Buscar por nome ou CNPJ"
+        class="flex-1 touch-control" />
+      <div class="flex gap-2">
+        <p-button
+          type="submit"
+          label="Pesquisar"
+          icon="pi pi-search"
+          styleClass="touch-control flex-1 md:flex-none" />
+        <p-button
+          type="button"
+          label="Limpar"
+          icon="pi pi-times"
+          [outlined]="true"
+          severity="secondary"
+          styleClass="touch-control flex-1 md:flex-none"
+          (onClick)="limparBusca()" />
+      </div>
+    </form>
+  </p-card>
+
+  <p-card>
+    @if (carregando()) {
+      <div class="flex flex-column gap-2">
+        <p-skeleton height="3rem" styleClass="w-full" />
+        <p-skeleton height="3rem" styleClass="w-full" />
+      </div>
+    } @else {
+      <!-- Mobile: Cards empilhados -->
+      <div class="flex flex-column gap-2 md:hidden">
+        @for (cliente of clientes(); track cliente.id) {
+          <div class="p-3 surface-100 border-round flex flex-column gap-2">
+            <div class="flex justify-content-between align-items-start gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-900 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+                  {{ cliente.nome }}
+                </div>
+                <div class="text-xs text-600 mt-1">CNPJ: {{ cliente.cnpj ? formatarCnpj(cliente.cnpj) : 'Não informado' }}</div>
+              </div>
+              <p-tag [value]="cliente.status" [severity]="cliente.status === 'ATIVO' ? 'success' : 'secondary'" />
+            </div>
+            <div class="flex gap-2 pt-2 border-top-1 surface-border">
+              <p-button
+                label="Editar"
+                icon="pi pi-pencil"
+                size="small"
+                [outlined]="true"
+                styleClass="flex-1 touch-control"
+                (onClick)="abrirModalEditar(cliente)" />
+              <p-button
+                label="Excluir"
+                icon="pi pi-trash"
+                size="small"
+                [outlined]="true"
+                severity="danger"
+                styleClass="flex-1 touch-control"
+                (onClick)="confirmarExclusao(cliente)" />
+            </div>
+          </div>
+        } @empty {
+          <div class="text-center text-600 py-4 text-sm">Nenhum cliente encontrado.</div>
+        }
+      </div>
+
+      <!-- Desktop: Tabela -->
+      <div class="hidden md:block">
+        <p-table [value]="clientes()" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Nome da Empresa</th>
+              <th>CNPJ</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-c>
+            <tr>
+              <td class="font-medium">{{ c.nome }}</td>
+              <td>{{ formatarCnpj(c.cnpj) }}</td>
+              <td><p-tag [value]="c.status" [severity]="c.status === 'ATIVO' ? 'success' : 'secondary'" /></td>
+              <td>
+                <div class="flex gap-2">
+                  <p-button
+                    icon="pi pi-pencil"
+                    [text]="true"
+                    size="small"
+                    severity="secondary"
+                    (onClick)="abrirModalEditar(c)" />
+                  <p-button
+                    icon="pi pi-trash"
+                    [text]="true"
+                    size="small"
+                    severity="danger"
+                    (onClick)="confirmarExclusao(c)" />
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="4" class="text-center text-600 py-4">Nenhum cliente encontrado.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+  </p-card>
+</div>
+
+<p-dialog
+  [header]="editandoId() ? 'Editar Cliente / Empresa' : 'Novo Cliente / Empresa'"
+  [(visible)]="modalVisivel"
+  [modal]="true"
+  [style]="{ width: '440px', maxWidth: '95vw' }">
+  <form (ngSubmit)="salvarCliente()" class="flex flex-column gap-3 pt-2">
+    @if (erroModal()) {
+      <p-message severity="error" [text]="erroModal()!" styleClass="w-full" />
+    }
+
+    <div class="flex flex-column gap-2">
+      <label for="nomeCliente" class="font-medium text-sm">Nome da Empresa</label>
+      <input
+        id="nomeCliente"
+        type="text"
+        pInputText
+        [(ngModel)]="nome"
+        name="nome"
+        required
+        placeholder="Ex: Supermercado Central Ltda"
+        class="w-full touch-control" />
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <label for="cnpjCliente" class="font-medium text-sm">CNPJ (opcional)</label>
+      <p-inputMask
+        inputId="cnpjCliente"
+        mask="99.999.999/9999-99"
+        [(ngModel)]="cnpj"
+        name="cnpj"
+        [autoClear]="false"
+        placeholder="00.000.000/0001-00"
+        styleClass="w-full touch-control" />
+    </div>
+
+    @if (editandoId()) {
+      <div class="flex flex-column gap-2">
+        <label for="statusCliente" class="font-medium text-sm">Status</label>
+        <p-dropdown
+          inputId="statusCliente"
+          [options]="opcoesStatus"
+          [(ngModel)]="status"
+          name="status"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="w-full touch-control" />
+      </div>
+    }
+
+    <div class="flex justify-content-end gap-2 mt-2">
+      <p-button label="Cancelar" [text]="true" severity="secondary" (onClick)="modalVisivel = false" />
+      <p-button
+        type="submit"
+        [label]="editandoId() ? 'Salvar alterações' : 'Cadastrar'"
+        icon="pi pi-check"
+        [loading]="salvando()"
+        [disabled]="!nome.trim() || salvando()" />
+    </div>
+  </form>
+</p-dialog>

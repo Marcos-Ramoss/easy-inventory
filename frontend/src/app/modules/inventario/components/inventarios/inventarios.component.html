@@ -21,10 +21,6 @@
     </div>
   </div>
 
-  @if (erro()) {
-    <p-message severity="error" [text]="erro()!" styleClass="w-full" />
-  }
-
   <p-card>
     <p-table
       [value]="inventarios()"

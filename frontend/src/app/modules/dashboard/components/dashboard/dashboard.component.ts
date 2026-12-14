@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
 import { CardModule } from 'primeng/card';
 import { DropdownModule } from 'primeng/dropdown';
-import { MessageModule } from 'primeng/message';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
@@ -21,7 +21,6 @@ import { DashboardService } from '../../services/dashboard.service';
     FormsModule,
     CardModule,
     DropdownModule,
-    MessageModule,
     ProgressBarModule,
     SkeletonModule,
     TableModule,
@@ -33,11 +32,11 @@ import { DashboardService } from '../../services/dashboard.service';
 export class DashboardComponent implements OnInit {
   private readonly clienteService = inject(ClienteService);
   private readonly dashboardService = inject(DashboardService);
+  private readonly messageService = inject(MessageService);
 
   readonly clientes = signal<ClienteDto[]>([]);
   readonly resumo = signal<DashboardResumoDto | null>(null);
   readonly carregando = signal(true);
-  readonly erro = signal<string | null>(null);
 
   clienteSelecionadoId: string | null = null;
 
@@ -54,14 +53,17 @@ export class DashboardComponent implements OnInit {
       },
       error: () => {
         this.carregando.set(false);
-        this.erro.set('Não foi possível carregar os clientes.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os clientes.'
+        });
       }
     });
   }
 
   carregarResumo(clienteId: string): void {
     this.carregando.set(true);
-    this.erro.set(null);
 
     this.dashboardService.obterResumo(clienteId).subscribe({
       next: (res) => {
@@ -70,7 +72,11 @@ export class DashboardComponent implements OnInit {
       },
       error: () => {
         this.carregando.set(false);
-        this.erro.set('Não foi possível carregar os indicadores do dashboard.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os indicadores do dashboard.'
+        });
       }
     });
   }

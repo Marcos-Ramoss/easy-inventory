@@ -3,11 +3,6 @@ import { authGuard } from './core/auth/auth.guard';
 import { roleGuard } from './core/auth/role.guard';
 import { AppShellComponent } from './core/layout/app-shell.component';
 import { LoginComponent } from './modules/auth/components/login/login.component';
-import { ContagemMobileComponent } from './modules/contagem/components/contagem-mobile/contagem-mobile.component';
-import { DashboardComponent } from './modules/dashboard/components/dashboard/dashboard.component';
-import { UsuariosClienteComponent } from './modules/cliente/components/usuarios-cliente/usuarios-cliente.component';
-import { ImportacaoInventarioComponent } from './modules/inventario/components/importacao-inventario/importacao-inventario.component';
-import { InventariosComponent } from './modules/inventario/components/inventarios/inventarios.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -18,31 +13,51 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
-        component: DashboardComponent,
+        loadComponent: () =>
+          import('./modules/dashboard/components/dashboard/dashboard.component').then((m) => m.DashboardComponent),
         canActivate: [roleGuard],
         data: { roles: ['ADMIN', 'SUPERVISOR'] }
       },
       {
         path: 'inventarios',
-        component: InventariosComponent,
+        loadComponent: () =>
+          import('./modules/inventario/components/inventarios/inventarios.component').then(
+            (m) => m.InventariosComponent
+          ),
         canActivate: [roleGuard],
         data: { roles: ['ADMIN', 'SUPERVISOR'] }
       },
       {
         path: 'inventarios/:id',
-        component: ImportacaoInventarioComponent,
+        loadComponent: () =>
+          import('./modules/inventario/components/importacao-inventario/importacao-inventario.component').then(
+            (m) => m.ImportacaoInventarioComponent
+          ),
         canActivate: [roleGuard],
         data: { roles: ['ADMIN', 'SUPERVISOR'] }
       },
       {
+        path: 'clientes',
+        loadComponent: () =>
+          import('./modules/cliente/components/clientes/clientes.component').then((m) => m.ClientesComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] }
+      },
+      {
         path: 'usuarios',
-        component: UsuariosClienteComponent,
+        loadComponent: () =>
+          import('./modules/cliente/components/usuarios-cliente/usuarios-cliente.component').then(
+            (m) => m.UsuariosClienteComponent
+          ),
         canActivate: [roleGuard],
         data: { roles: ['ADMIN', 'SUPERVISOR'] }
       },
       {
         path: 'contagem',
-        component: ContagemMobileComponent,
+        loadComponent: () =>
+          import('./modules/contagem/components/contagem-mobile/contagem-mobile.component').then(
+            (m) => m.ContagemMobileComponent
+          ),
         canActivate: [roleGuard],
         data: { roles: ['ADMIN', 'SUPERVISOR', 'OPERADOR'] }
       },

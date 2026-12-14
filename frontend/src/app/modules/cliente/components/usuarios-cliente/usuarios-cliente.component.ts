@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { PasswordModule } from 'primeng/password';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -28,7 +28,6 @@ import { ClienteService } from '../../services/cliente.service';
     DialogModule,
     InputTextModule,
     PasswordModule,
-    MessageModule,
     TagModule
   ],
   templateUrl: './usuarios-cliente.component.html',
@@ -38,13 +37,12 @@ export class UsuariosClienteComponent implements OnInit {
   private readonly clienteService = inject(ClienteService);
   private readonly authService = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly messageService = inject(MessageService);
 
   readonly clientes = signal<ClienteDto[]>([]);
   readonly usuarios = signal<UsuarioClienteDto[]>([]);
   readonly carregando = signal(false);
   readonly salvando = signal(false);
-  readonly erro = signal<string | null>(null);
-  readonly mensagemSucesso = signal<string | null>(null);
 
   readonly podeCriar = computed(() => this.authService.usuario()?.perfil === 'ADMIN');
 
@@ -74,13 +72,17 @@ export class UsuariosClienteComponent implements OnInit {
           this.carregarUsuarios(lista[0].id);
         }
       },
-      error: () => this.erro.set('Não foi possível carregar os clientes.')
+      error: () =>
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os clientes.'
+        })
     });
   }
 
   carregarUsuarios(clienteId: string): void {
     this.carregando.set(true);
-    this.erro.set(null);
 
     this.clienteService.listarUsuarios(clienteId).subscribe({
       next: (lista) => {
@@ -89,15 +91,17 @@ export class UsuariosClienteComponent implements OnInit {
       },
       error: () => {
         this.carregando.set(false);
-        this.erro.set('Erro ao listar usuários do cliente.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Erro ao listar usuários do cliente.'
+        });
       }
     });
   }
 
   abrirModalNovo(): void {
     this.form.reset({ nome: '', cpf: '', email: '', senha: '', perfil: 'OPERADOR' });
-    this.mensagemSucesso.set(null);
-    this.erro.set(null);
     this.modalVisivel = true;
   }
 
@@ -105,18 +109,25 @@ export class UsuariosClienteComponent implements OnInit {
     if (this.form.invalid || !this.clienteSelecionadoId) return;
 
     this.salvando.set(true);
-    this.erro.set(null);
 
     this.clienteService.criarUsuario(this.clienteSelecionadoId, this.form.getRawValue()).subscribe({
       next: (criado) => {
         this.salvando.set(false);
         this.modalVisivel = false;
-        this.mensagemSucesso.set(`Usuário "${criado.nome}" (${criado.perfil}) cadastrado com sucesso.`);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Sucesso',
+          detail: `Usuário "${criado.nome}" (${criado.perfil}) cadastrado com sucesso.`
+        });
         this.carregarUsuarios(this.clienteSelecionadoId!);
       },
       error: (err) => {
         this.salvando.set(false);
-        this.erro.set(err?.error?.message ?? 'Não foi possível cadastrar o usuário.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err?.error?.message ?? 'Não foi possível cadastrar o usuário.'
+        });
       }
     });
   }

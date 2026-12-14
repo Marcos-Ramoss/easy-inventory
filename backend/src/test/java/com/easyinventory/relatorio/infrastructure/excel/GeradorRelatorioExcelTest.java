@@ -32,7 +32,7 @@ class GeradorRelatorioExcelTest {
         );
         item.validarNaRodada(10, (short) 2);
         List<DivergenciaItemResult> itens = List.of(
-                new DivergenciaItemResult(item, 10, 10, null, -5)
+                new DivergenciaItemResult(item, 10, "Marcos", 10, "Claudemir", null, null, -5)
         );
 
         byte[] bytes = gerador.gerar(inv, itens);

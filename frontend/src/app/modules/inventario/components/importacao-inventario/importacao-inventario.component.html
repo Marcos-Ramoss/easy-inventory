@@ -43,13 +43,6 @@
     }
   </div>
 
-  @if (mensagemSucesso()) {
-    <p-message severity="success" [text]="mensagemSucesso()!" styleClass="w-full" />
-  }
-  @if (erro()) {
-    <p-message severity="error" [text]="erro()!" styleClass="w-full" />
-  }
-
   @if (detalhe()?.resumo?.status === 'ABERTO') {
     <p-card header="Importar planilha (.xlsx, .xls ou .csv)">
       <div class="flex flex-column gap-3">
@@ -168,84 +161,243 @@
     </p-card>
 
     <p-card header="Reconciliação e Divergências">
-      <p-table [value]="divergencias()" [tableStyle]="{ 'min-width': '50rem' }" styleClass="p-datatable-sm">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Nome</th>
-            <th>Endereço</th>
-            <th>Sistema</th>
-            <th>1ª</th>
-            <th>2ª</th>
-            <th>3ª</th>
-            <th>Validado</th>
-            <th>Diferença</th>
-            <th>Status</th>
-            <th>Ação</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-item>
-          <tr>
-            <td class="font-medium">{{ item.nome }}</td>
-            <td>{{ item.endereco || '—' }}</td>
-            <td>{{ item.quantidadeSistema }}</td>
-            <td>{{ item.contagem1 ?? '—' }}</td>
-            <td>{{ item.contagem2 ?? '—' }}</td>
-            <td>{{ item.contagem3 ?? '—' }}</td>
-            <td class="font-bold">{{ item.quantidadeValidada ?? '—' }}</td>
-            <td [class.text-red-600]="item.diferenca !== null && item.diferenca !== 0" class="font-semibold">
-              {{ item.diferenca === null ? '—' : (item.diferenca > 0 ? '+' + item.diferenca : item.diferenca) }}
-            </td>
-            <td>
-              <p-tag [value]="item.status" [severity]="severidadeItem(item.status)" />
-            </td>
-            <td>
-              @if (item.status === 'ANALISE_SUPERVISOR') {
-                <p-button
-                  label="Resolver"
-                  icon="pi pi-pencil"
-                  size="small"
-                  severity="warning"
-                  (onClick)="abrirModalExcecao(item)" />
-              } @else {
-                <span class="text-500 text-sm">—</span>
-              }
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+      <!-- Mini-cards de resumo -->
+      <div class="grid mb-3">
+        <div class="col-12 md:col-4">
+          <div class="p-3 surface-100 border-round border-1 surface-border">
+            <div class="text-xs text-600 font-medium">Produtos</div>
+            <div class="text-2xl font-bold text-900 mt-1">{{ totalProdutosReconciliacao() }}</div>
+          </div>
+        </div>
+        <div class="col-12 md:col-4">
+          <div class="p-3 surface-100 border-round border-1 surface-border">
+            <div class="text-xs text-600 font-medium">Sem divergência</div>
+            <div class="text-2xl font-bold text-green-600 mt-1">{{ totalSemDivergencia() }}</div>
+          </div>
+        </div>
+        <div class="col-12 md:col-4">
+          <div class="p-3 surface-100 border-round border-1 surface-border">
+            <div class="text-xs text-600 font-medium">Com divergência</div>
+            <div class="text-2xl font-bold text-red-600 mt-1">{{ totalComDivergencia() }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile: Cards empilhados -->
+      <div class="flex flex-column gap-2 md:hidden">
+        @for (item of divergencias(); track item.itemId) {
+          <div class="p-3 surface-100 border-round flex flex-column gap-2">
+            <div class="flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="font-bold text-900">{{ item.nome }}</div>
+                <div class="text-xs text-600">
+                  {{ item.endereco || 'Sem endereço' }} · Sistema: {{ item.quantidadeSistema }} {{ item.unidadeMedida || 'un.' }}
+                </div>
+              </div>
+              <div class="text-right">
+                <p-tag [value]="item.status" [severity]="severidadeItem(item.status)" />
+                @if (item.status === 'VALIDADO' && item.diferenca !== null && item.diferenca !== 0) {
+                  <div class="text-xs text-red-600 font-medium mt-1">Com divergência</div>
+                }
+              </div>
+            </div>
+
+            <div class="grid text-xs text-700 m-0">
+              <div class="col-4 p-1">
+                <div class="text-500">1ª Contagem</div>
+                <div class="font-semibold text-900">
+                  {{ item.contagem1 !== null ? item.contagem1 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
+                </div>
+                @if (item.operador1) {
+                  <div class="text-600"><i class="pi pi-user text-xs mr-1"></i>{{ item.operador1 }}</div>
+                }
+              </div>
+              <div class="col-4 p-1">
+                <div class="text-500">2ª Contagem</div>
+                <div class="font-semibold text-900">
+                  {{ item.contagem2 !== null ? item.contagem2 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
+                </div>
+                @if (item.operador2) {
+                  <div class="text-600"><i class="pi pi-user text-xs mr-1"></i>{{ item.operador2 }}</div>
+                }
+              </div>
+              <div class="col-4 p-1">
+                <div class="text-500">3ª Contagem</div>
+                <div class="font-semibold text-900">
+                  {{ item.contagem3 !== null ? item.contagem3 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
+                </div>
+                @if (item.operador3) {
+                  <div class="text-600"><i class="pi pi-user text-xs mr-1"></i>{{ item.operador3 }}</div>
+                }
+              </div>
+            </div>
+
+            <div class="flex justify-content-between align-items-center pt-2 border-top-1 surface-border text-sm">
+              <span>Qtd. validada: <strong>{{ item.quantidadeValidada ?? '—' }}</strong></span>
+              <span
+                [class.text-green-600]="item.diferenca === 0"
+                [class.text-red-600]="item.diferenca !== null && item.diferenca !== 0"
+                class="font-semibold">
+                Dif.: {{ item.diferenca === null ? '—' : (item.diferenca > 0 ? '+' + item.diferenca : item.diferenca) }}
+              </span>
+            </div>
+
+            @if (item.status === 'ANALISE_SUPERVISOR') {
+              <p-button
+                label="Resolver"
+                icon="pi pi-pencil"
+                size="small"
+                severity="warning"
+                styleClass="w-full"
+                (onClick)="abrirModalExcecao(item)" />
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Desktop: Tabela compacta com quantidade + operador na célula -->
+      <div class="hidden md:block">
+        <p-table [value]="divergencias()" [tableStyle]="{ 'min-width': '58rem' }" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Produto</th>
+              <th>Endereço</th>
+              <th>Estoque sistema</th>
+              <th>1ª Contagem</th>
+              <th>2ª Contagem</th>
+              <th>3ª Contagem</th>
+              <th>Qtd. validada</th>
+              <th>Diferença</th>
+              <th>Status</th>
+              <th>Ação</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-item>
+            <tr>
+              <td class="font-medium">{{ item.nome }}</td>
+              <td>{{ item.endereco || '—' }}</td>
+              <td>{{ item.quantidadeSistema }}</td>
+              <td>
+                @if (item.contagem1 !== null || item.operador1) {
+                  <div class="font-semibold text-900">
+                    {{ item.contagem1 !== null ? item.contagem1 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
+                  </div>
+                  @if (item.operador1) {
+                    <div class="text-xs text-600 mt-1"><i class="pi pi-user text-xs mr-1"></i>{{ item.operador1 }}</div>
+                  }
+                } @else {
+                  <span class="text-500">—</span>
+                }
+              </td>
+              <td>
+                @if (item.contagem2 !== null || item.operador2) {
+                  <div class="font-semibold text-900">
+                    {{ item.contagem2 !== null ? item.contagem2 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
+                  </div>
+                  @if (item.operador2) {
+                    <div class="text-xs text-600 mt-1"><i class="pi pi-user text-xs mr-1"></i>{{ item.operador2 }}</div>
+                  }
+                } @else {
+                  <span class="text-500">—</span>
+                }
+              </td>
+              <td>
+                @if (item.contagem3 !== null || item.operador3) {
+                  <div class="font-semibold text-900">
+                    {{ item.contagem3 !== null ? item.contagem3 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
+                  </div>
+                  @if (item.operador3) {
+                    <div class="text-xs text-600 mt-1"><i class="pi pi-user text-xs mr-1"></i>{{ item.operador3 }}</div>
+                  }
+                } @else {
+                  <span class="text-500">—</span>
+                }
+              </td>
+              <td class="font-bold">{{ item.quantidadeValidada ?? '—' }}</td>
+              <td
+                [class.text-green-600]="item.diferenca === 0"
+                [class.text-red-600]="item.diferenca !== null && item.diferenca !== 0"
+                class="font-semibold">
+                {{ item.diferenca === null ? '—' : (item.diferenca > 0 ? '+' + item.diferenca : item.diferenca) }}
+              </td>
+              <td>
+                <p-tag [value]="item.status" [severity]="severidadeItem(item.status)" />
+                @if (item.status === 'VALIDADO' && item.diferenca !== null && item.diferenca !== 0) {
+                  <div class="text-xs text-red-600 font-medium mt-1">Com divergência</div>
+                }
+              </td>
+              <td>
+                @if (item.status === 'ANALISE_SUPERVISOR') {
+                  <p-button
+                    label="Resolver"
+                    icon="pi pi-pencil"
+                    size="small"
+                    severity="warning"
+                    (onClick)="abrirModalExcecao(item)" />
+                } @else {
+                  <span class="text-500 text-sm">—</span>
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
     </p-card>
   }
 
   <p-card [header]="'Itens do inventário (' + (detalhe()?.itens?.length ?? 0) + ')'">
-    <p-table [value]="detalhe()?.itens ?? []" [paginator]="true" [rows]="15" styleClass="p-datatable-sm">
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Linha</th>
-          <th>Código</th>
-          <th>Nome</th>
-          <th>Endereço</th>
-          <th>Qtd. Sistema</th>
-          <th>Status</th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-item>
-        <tr>
-          <td>{{ item.linha }}</td>
-          <td>{{ item.codigo }}</td>
-          <td class="font-medium">{{ item.nome }}</td>
-          <td>{{ item.endereco || '—' }}</td>
-          <td>{{ item.quantidadeSistema }}</td>
-          <td><p-tag [value]="item.status" [severity]="severidadeItem(item.status)" /></td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td colspan="6" class="text-center text-600 py-4">
-            Nenhum item importado ainda. Selecione uma planilha acima.
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+    <!-- Mobile: Cards empilhados -->
+    <div class="flex flex-column gap-2 md:hidden">
+      @for (item of detalhe()?.itens ?? []; track item.id) {
+        <div class="p-3 surface-100 border-round flex justify-content-between align-items-center gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-900 white-space-nowrap overflow-hidden text-overflow-ellipsis">{{ item.nome }}</div>
+            <div class="text-xs text-600 mt-1">
+              Linha {{ item.linha }} · {{ item.codigo }} @if (item.endereco) { · {{ item.endereco }} }
+            </div>
+            <div class="text-xs text-700 mt-1">Qtd. Sistema: <strong>{{ item.quantidadeSistema }}</strong></div>
+          </div>
+          <p-tag [value]="item.status" [severity]="severidadeItem(item.status)" />
+        </div>
+      } @empty {
+        <div class="text-center text-600 py-4 text-sm">
+          Nenhum item importado ainda. Selecione uma planilha acima.
+        </div>
+      }
+    </div>
+
+    <!-- Desktop: Tabela -->
+    <div class="hidden md:block">
+      <p-table [value]="detalhe()?.itens ?? []" [paginator]="true" [rows]="15" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Linha</th>
+            <th>Código</th>
+            <th>Nome</th>
+            <th>Endereço</th>
+            <th>Qtd. Sistema</th>
+            <th>Status</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-item>
+          <tr>
+            <td>{{ item.linha }}</td>
+            <td>{{ item.codigo }}</td>
+            <td class="font-medium">{{ item.nome }}</td>
+            <td>{{ item.endereco || '—' }}</td>
+            <td>{{ item.quantidadeSistema }}</td>
+            <td><p-tag [value]="item.status" [severity]="severidadeItem(item.status)" /></td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6" class="text-center text-600 py-4">
+              Nenhum item importado ainda. Selecione uma planilha acima.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
   </p-card>
 </div>
 

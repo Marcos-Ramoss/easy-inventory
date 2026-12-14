@@ -19,10 +19,6 @@
     </div>
   </div>
 
-  @if (erro()) {
-    <p-message severity="error" [text]="erro()!" styleClass="w-full" />
-  }
-
   @if (carregando()) {
     <div class="grid">
       @for (s of [1, 2, 3, 4]; track s) {

@@ -2,12 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ClienteDto } from '../../../cliente/models/cliente.models';
@@ -28,8 +28,7 @@ import { InventarioService } from '../../services/inventario.service';
     TagModule,
     DropdownModule,
     DialogModule,
-    InputTextModule,
-    MessageModule
+    InputTextModule
   ],
   templateUrl: './inventarios.component.html',
   styleUrl: './inventarios.component.scss'
@@ -39,12 +38,12 @@ export class InventariosComponent implements OnInit {
   private readonly inventarioService = inject(InventarioService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly messageService = inject(MessageService);
 
   readonly clientes = signal<ClienteDto[]>([]);
   readonly inventarios = signal<InventarioDto[]>([]);
   readonly carregando = signal(false);
   readonly salvando = signal(false);
-  readonly erro = signal<string | null>(null);
 
   clienteSelecionadoId: string | null = null;
   modalVisivel = false;
@@ -63,13 +62,17 @@ export class InventariosComponent implements OnInit {
           this.aoSelecionarCliente(lista[0].id);
         }
       },
-      error: () => this.erro.set('Não foi possível carregar os clientes.')
+      error: () =>
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os clientes.'
+        })
     });
   }
 
   aoSelecionarCliente(clienteId: string): void {
     this.carregando.set(true);
-    this.erro.set(null);
 
     this.inventarioService.listar(clienteId).subscribe({
       next: (lista) => {
@@ -78,7 +81,11 @@ export class InventariosComponent implements OnInit {
       },
       error: () => {
         this.carregando.set(false);
-        this.erro.set('Erro ao listar inventários.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Erro ao listar inventários.'
+        });
       }
     });
   }
@@ -106,11 +113,20 @@ export class InventariosComponent implements OnInit {
         next: (criado) => {
           this.salvando.set(false);
           this.modalVisivel = false;
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Sucesso',
+            detail: `Inventário "${criado.descricao}" criado com sucesso.`
+          });
           this.abrirDetalhe(criado.id);
         },
         error: (err) => {
           this.salvando.set(false);
-          this.erro.set(err?.error?.message ?? 'Erro ao criar inventário.');
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: err?.error?.message ?? 'Erro ao criar inventário.'
+          });
         }
       });
   }

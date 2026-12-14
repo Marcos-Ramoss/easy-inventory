@@ -1,11 +1,4 @@
 <div class="contagem-page flex flex-column gap-3 mx-auto">
-  @if (erro()) {
-  <p-message severity="error" [text]="erro()!" styleClass="w-full" />
-  }
-  @if (feedback()) {
-  <p-message severity="success" [text]="feedback()!" styleClass="w-full" />
-  }
-
   <!-- Seleção da rodada atribuída -->
   <p-card>
     @if (carregandoLista()) {
