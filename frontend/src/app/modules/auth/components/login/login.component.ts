@@ -1,17 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { PasswordModule } from 'primeng/password';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, CardModule, InputTextModule, PasswordModule, ButtonModule, MessageModule],
+  imports: [ReactiveFormsModule, InputTextModule, PasswordModule, ButtonModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })
@@ -19,9 +18,9 @@ export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly messageService = inject(MessageService);
 
   readonly carregando = signal(false);
-  readonly erro = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -29,10 +28,9 @@ export class LoginComponent {
   });
 
   entrar(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.carregando()) return;
 
     this.carregando.set(true);
-    this.erro.set(null);
 
     this.authService.login(this.form.getRawValue()).subscribe({
       next: (res) => {
@@ -42,7 +40,11 @@ export class LoginComponent {
       },
       error: (err) => {
         this.carregando.set(false);
-        this.erro.set(err?.error?.message ?? 'Não foi possível autenticar. Verifique suas credenciais.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Falha no acesso',
+          detail: err?.error?.message ?? 'Não foi possível autenticar. Verifique suas credenciais.'
+        });
       }
     });
   }
