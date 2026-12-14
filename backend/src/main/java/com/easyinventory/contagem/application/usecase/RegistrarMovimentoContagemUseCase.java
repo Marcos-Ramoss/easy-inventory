@@ -36,22 +36,24 @@ public class RegistrarMovimentoContagemUseCase {
             throw new ContagemEtapaFechadaException("Você já finalizou sua contagem nesta rodada.");
         }
 
-        Contagem item = validatorContagem.validarItemDoOperador(
+        Contagem linhaContagem = validatorContagem.validarItemDoOperador(
                 command.getRodadaId(), command.getContagemId(), command.getUsuarioId());
         validatorContagem.validarOperadorDistintoDeRodadasAnteriores(
-                rodada, item.getItemInventarioId(), command.getUsuarioId());
+                rodada, linhaContagem.getItemInventarioId(), command.getUsuarioId());
 
-        if (command.getEventoClienteId().equals(item.getEventoClienteId())) {
-            return new MovimentoContagemResult(item, command.getEventoClienteId(), item.getQuantidade(), true);
+        if (command.getEventoClienteId().equals(linhaContagem.getEventoClienteId())) {
+            return new MovimentoContagemResult(
+                    linhaContagem, command.getEventoClienteId(), linhaContagem.getQuantidade(), true);
         }
 
-        Integer anterior = item.getQuantidade();
-        int nova = validatorContagem.calcularNovaQuantidade(
-                anterior, command.getTipo(), command.getQuantidadeDelta());
+        Integer quantidadeAnterior = linhaContagem.getQuantidade();
+        int novaQuantidade = validatorContagem.calcularNovaQuantidade(
+                quantidadeAnterior, command.getTipo(), command.getQuantidadeInformada());
 
-        item.registrarQuantidade(nova, command.getEventoClienteId(), command.getObservacao(), OffsetDateTime.now());
-        Contagem salvo = contagemRepository.save(item);
+        linhaContagem.registrarQuantidade(
+                novaQuantidade, command.getEventoClienteId(), command.getObservacao(), OffsetDateTime.now());
+        Contagem salvo = contagemRepository.save(linhaContagem);
 
-        return new MovimentoContagemResult(salvo, command.getEventoClienteId(), anterior, false);
+        return new MovimentoContagemResult(salvo, command.getEventoClienteId(), quantidadeAnterior, false);
     }
 }

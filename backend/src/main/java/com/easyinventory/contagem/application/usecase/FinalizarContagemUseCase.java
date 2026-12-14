@@ -102,17 +102,24 @@ public class FinalizarContagemUseCase {
         );
     }
 
-    private boolean concordaNaRodada(short numero, int sistema, Map<Short, Integer> rodadas, int qtdAtual) {
-        if (numero == RODADA_1) {
-            return qtdAtual == sistema;
+    private boolean concordaNaRodada(
+            short numeroRodada,
+            int quantidadeSistema,
+            Map<Short, Integer> historicoRodadas,
+            int quantidadeContada
+    ) {
+        if (numeroRodada == RODADA_1) {
+            return quantidadeContada == quantidadeSistema;
         }
-        if (numero == RODADA_2) {
-            Integer c1 = rodadas.get(RODADA_1);
-            return c1 != null && qtdAtual == c1;
+        Integer contagemRodada1 = historicoRodadas.get(RODADA_1);
+        if (numeroRodada == RODADA_2) {
+            return quantidadeContada == quantidadeSistema
+                    || (contagemRodada1 != null && quantidadeContada == contagemRodada1);
         }
-        Integer c1 = rodadas.get(RODADA_1);
-        Integer c2 = rodadas.get(RODADA_2);
-        return (c1 != null && qtdAtual == c1) || (c2 != null && qtdAtual == c2);
+        Integer contagemRodada2 = historicoRodadas.get(RODADA_2);
+        return quantidadeContada == quantidadeSistema
+                || (contagemRodada1 != null && quantidadeContada == contagemRodada1)
+                || (contagemRodada2 != null && quantidadeContada == contagemRodada2);
     }
 
     private void criarProximaRodada(UUID inventarioId, short proxima, List<ItemInventario> itens, OffsetDateTime agora) {

@@ -12,7 +12,7 @@ public class RegistrarMovimentoCommand {
     private final UUID rodadaId;
     private final UUID contagemId;
     private final TipoMovimentoContagem tipo;
-    private final int quantidadeDelta;
+    private final int quantidadeInformada;
     private final UUID eventoClienteId;
     private final String observacao;
     private final UUID usuarioId;
