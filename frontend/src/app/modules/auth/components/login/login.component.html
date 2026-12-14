@@ -1,51 +1,74 @@
-<div class="min-h-screen flex align-items-center justify-content-center p-3 surface-ground">
-  <div class="login-card-container w-full">
-    <p-card>
-      <ng-template pTemplate="header">
-        <div class="text-center pt-4 px-4">
-          <i class="pi pi-box text-primary text-4xl mb-2"></i>
-          <h1 class="text-2xl font-bold m-0 text-900">Easy Inventory</h1>
-          <p class="text-600 text-sm mt-1 mb-0">Controle de Inventário Físico</p>
+<div class="login-split min-h-screen flex flex-column md:flex-row">
+  <!-- Painel esquerdo (desktop split / cabeçalho compacto no mobile) -->
+  <aside class="login-brand-panel md:w-6 p-4 md:p-6 flex flex-column justify-content-between text-white">
+    <div class="flex align-items-center">
+      <span class="brand-pill text-xs font-semibold tracking-wide uppercase">
+        <i class="pi pi-box mr-2"></i>Controle de Inventário
+      </span>
+    </div>
+
+    <div class="my-4 md:my-0">
+      <h1 class="brand-title m-0 text-3xl md:text-5xl font-bold line-height-2">
+        Easy <span class="brand-accent">Inventory</span>
+      </h1>
+      <p class="hidden md:block brand-subtitle mt-3 mb-0 text-base line-height-3">
+        Auditoria física com contagem cega, reconciliação automática em até 3 rodadas
+        e rastreabilidade completa do seu estoque em um só lugar.
+      </p>
+    </div>
+
+    <div class="hidden md:block text-xs brand-footer">
+      © 2026 Easy Inventory. Todos os direitos reservados.
+    </div>
+  </aside>
+
+  <!-- Painel direito (formulário) -->
+  <main class="flex-1 flex align-items-center justify-content-center p-4 md:p-6 bg-white">
+    <div class="login-form-container w-full">
+      <div class="mb-4">
+        <div class="login-icon-badge mb-3">
+          <i class="pi pi-box text-primary text-2xl"></i>
         </div>
-      </ng-template>
+        <h2 class="m-0 text-2xl font-bold text-900">Acesso Restrito</h2>
+        <p class="mt-1 mb-0 text-sm text-600">
+          Insira suas credenciais para acessar o painel de controle.
+        </p>
+      </div>
 
       <form [formGroup]="form" (ngSubmit)="entrar()" class="flex flex-column gap-3">
-        @if (erro()) {
-          <p-message severity="error" [text]="erro()!" styleClass="w-full" />
-        }
-
         <div class="flex flex-column gap-2">
-          <label for="email" class="font-medium text-sm">E-mail</label>
+          <label for="email" class="font-medium text-sm text-700">E-mail corporativo</label>
           <input
             id="email"
             type="email"
             pInputText
             formControlName="email"
             placeholder="usuario@empresa.com"
-            class="w-full"
+            class="w-full touch-control"
             autocomplete="email" />
         </div>
 
         <div class="flex flex-column gap-2">
-          <label for="senha" class="font-medium text-sm">Senha</label>
+          <label for="senha" class="font-medium text-sm text-700">Senha</label>
           <p-password
             inputId="senha"
             formControlName="senha"
             [feedback]="false"
             [toggleMask]="true"
             styleClass="w-full"
-            inputStyleClass="w-full"
+            inputStyleClass="w-full touch-control"
             placeholder="Digite sua senha" />
         </div>
 
         <p-button
           type="submit"
-          label="Entrar"
-          icon="pi pi-sign-in"
+          label="Entrar no painel"
+          icon="pi pi-arrow-right"
+          iconPos="right"
           [loading]="carregando()"
           [disabled]="form.invalid || carregando()"
-          styleClass="w-full mt-2" />
+          styleClass="w-full touch-control mt-2" />
       </form>
-    </p-card>
-  </div>
+    </div>
+  </main>
 </div>

@@ -1,3 +1,50 @@
-.login-card-container {
-  max-width: 420px;
+.login-brand-panel {
+  background-color: #0b1f3a;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+  letter-spacing: 0.06em;
+}
+
+.brand-accent {
+  color: #60a5fa;
+  font-style: italic;
+}
+
+.brand-subtitle {
+  max-width: 440px;
+  color: #cbd5e1;
+}
+
+.brand-footer {
+  color: #94a3b8;
+}
+
+.login-form-container {
+  max-width: 380px;
+}
+
+.login-icon-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #eff6ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.touch-control {
+  min-height: 46px;
 }
