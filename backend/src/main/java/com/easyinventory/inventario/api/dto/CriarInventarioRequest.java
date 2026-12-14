@@ -15,16 +15,13 @@ import java.util.UUID;
 @AllArgsConstructor
 public class CriarInventarioRequest {
 
-    @NotNull(message = "Empresa é obrigatória.")
-    private UUID empresaId;
-
-    @NotNull(message = "Estoque é obrigatório.")
-    private UUID estoqueId;
+    @NotNull(message = "Cliente é obrigatório.")
+    private UUID clienteId;
 
     @NotBlank(message = "Descrição é obrigatória.")
     @Size(max = 200, message = "Descrição deve ter no máximo 200 caracteres.")
     private String descricao;
 
-    @NotNull(message = "Data de referência é obrigatória.")
-    private LocalDate dataReferencia;
+    @NotNull(message = "Data é obrigatória.")
+    private LocalDate data;
 }

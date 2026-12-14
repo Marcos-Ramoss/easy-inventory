@@ -1,11 +1,10 @@
 package com.easyinventory.contagem.application.usecase;
 
-import com.easyinventory.contagem.api.dto.ContagemEtapaResumoResponse;
-import com.easyinventory.contagem.application.mapper.ContagemMapper;
+import com.easyinventory.contagem.application.result.ContagemEtapaResumoResult;
 import com.easyinventory.contagem.domain.model.Contagem;
-import com.easyinventory.contagem.domain.model.ContagemItem;
-import com.easyinventory.contagem.infrastructure.repository.ContagemItemRepository;
+import com.easyinventory.contagem.domain.model.ContagemRodada;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
+import com.easyinventory.contagem.infrastructure.repository.ContagemRodadaRepository;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,34 +16,31 @@ import java.util.UUID;
 public class ListarContagensDoInventarioUseCase {
 
     private final ValidatorInventario validatorInventario;
+    private final ContagemRodadaRepository contagemRodadaRepository;
     private final ContagemRepository contagemRepository;
-    private final ContagemItemRepository contagemItemRepository;
-    private final ContagemMapper contagemMapper;
 
     public ListarContagensDoInventarioUseCase(
             ValidatorInventario validatorInventario,
-            ContagemRepository contagemRepository,
-            ContagemItemRepository contagemItemRepository,
-            ContagemMapper contagemMapper
+            ContagemRodadaRepository contagemRodadaRepository,
+            ContagemRepository contagemRepository
     ) {
         this.validatorInventario = validatorInventario;
+        this.contagemRodadaRepository = contagemRodadaRepository;
         this.contagemRepository = contagemRepository;
-        this.contagemItemRepository = contagemItemRepository;
-        this.contagemMapper = contagemMapper;
     }
 
     @Transactional(readOnly = true)
-    public List<ContagemEtapaResumoResponse> executar(UUID inventarioId, UUID usuarioId) {
+    public List<ContagemEtapaResumoResult> executar(UUID inventarioId, UUID usuarioId) {
         validatorInventario.validarAcessoInventario(inventarioId, usuarioId);
-        return contagemRepository.findByInventarioIdOrderByNumeroEtapaAsc(inventarioId).stream()
+        return contagemRodadaRepository.findByInventarioIdOrderByNumeroContagemAsc(inventarioId).stream()
                 .map(this::mapearResumo)
                 .toList();
     }
 
-    private ContagemEtapaResumoResponse mapearResumo(Contagem contagem) {
-        List<ContagemItem> itens = contagemItemRepository.findByContagemId(contagem.getId());
-        int contados = (int) itens.stream().filter(i -> i.getQuantidadeContada() != null).count();
-        int atribuidos = (int) itens.stream().filter(i -> i.getAtribuicaoId() != null).count();
-        return contagemMapper.toEtapaResumoResponse(contagem, itens.size(), contados, atribuidos);
+    private ContagemEtapaResumoResult mapearResumo(ContagemRodada rodada) {
+        List<Contagem> itens = contagemRepository.findByRodadaId(rodada.getId());
+        int contados = (int) itens.stream().filter(i -> i.getQuantidade() != null).count();
+        int atribuidos = (int) itens.stream().filter(i -> i.getUsuarioId() != null).count();
+        return new ContagemEtapaResumoResult(rodada, itens.size(), contados, atribuidos);
     }
 }

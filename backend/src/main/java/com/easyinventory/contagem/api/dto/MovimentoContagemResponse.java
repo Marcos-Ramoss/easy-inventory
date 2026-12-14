@@ -10,8 +10,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class MovimentoContagemResponse {
-    private UUID movimentoId;
-    private UUID contagemItemId;
+    private UUID contagemId;
     private UUID eventoClienteId;
     private Integer quantidadeAnterior;
     private int quantidadeNova;

@@ -18,10 +18,8 @@ export class InventarioRepository {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/inventarios`;
 
-  listar(empresaId: string): Observable<InventarioDto[]> {
-    return this.http.get<InventarioDto[]>(this.baseUrl, {
-      params: { empresaId }
-    });
+  listar(clienteId: string): Observable<InventarioDto[]> {
+    return this.http.get<InventarioDto[]>(this.baseUrl, { params: { clienteId } });
   }
 
   criar(payload: CriarInventarioPayload): Observable<InventarioDto> {
@@ -32,8 +30,8 @@ export class InventarioRepository {
     return this.http.get<InventarioDetalheDto>(`${this.baseUrl}/${id}`);
   }
 
-  publicar(id: string): Observable<InventarioDto> {
-    return this.http.post<InventarioDto>(`${this.baseUrl}/${id}/publicar`, {});
+  liberarParaContagem(id: string): Observable<InventarioDto> {
+    return this.http.post<InventarioDto>(`${this.baseUrl}/${id}/liberar`, {});
   }
 
   previewImportacao(inventarioId: string, formData: FormData): Observable<ImportacaoPreviewDto> {
@@ -65,8 +63,8 @@ export class InventarioRepository {
     );
   }
 
-  encerrar(inventarioId: string): Observable<InventarioDto> {
-    return this.http.post<InventarioDto>(`${this.baseUrl}/${inventarioId}/encerrar`, {});
+  finalizar(inventarioId: string): Observable<InventarioDto> {
+    return this.http.post<InventarioDto>(`${this.baseUrl}/${inventarioId}/finalizar`, {});
   }
 
   exportarRelatorioXlsx(inventarioId: string): Observable<Blob> {

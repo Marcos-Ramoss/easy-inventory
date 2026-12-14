@@ -4,7 +4,6 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   AtribuicaoDto,
-  AtribuirContagemPayload,
   ContagemEtapaResumoDto,
   FinalizarContagemDto,
   ItemContagemCegaDto,
@@ -24,27 +23,27 @@ export class ContagemRepository {
     });
   }
 
-  atribuir(contagemId: string, payload: AtribuirContagemPayload): Observable<AtribuicaoDto> {
-    return this.http.post<AtribuicaoDto>(`${this.baseUrl}/${contagemId}/atribuicoes`, payload);
-  }
-
-  atribuirEmLote(contagemId: string, usuarioIds: string[]): Observable<AtribuicaoDto[]> {
-    return this.http.post<AtribuicaoDto[]>(`${this.baseUrl}/${contagemId}/atribuicoes/lote`, { usuarioIds });
+  atribuirEmLote(rodadaId: string, usuarioIds: string[]): Observable<AtribuicaoDto[]> {
+    return this.http.post<AtribuicaoDto[]>(`${this.baseUrl}/${rodadaId}/atribuicoes/lote`, { usuarioIds });
   }
 
   minhas(): Observable<MinhaContagemDto[]> {
     return this.http.get<MinhaContagemDto[]>(`${this.baseUrl}/minhas`);
   }
 
-  listarItensCegos(contagemId: string): Observable<ItemContagemCegaDto[]> {
-    return this.http.get<ItemContagemCegaDto[]>(`${this.baseUrl}/${contagemId}/itens`);
+  listarItensCegos(rodadaId: string): Observable<ItemContagemCegaDto[]> {
+    return this.http.get<ItemContagemCegaDto[]>(`${this.baseUrl}/${rodadaId}/itens`);
   }
 
-  registrarMovimento(contagemId: string, payload: RegistrarMovimentoPayload): Observable<MovimentoContagemDto> {
-    return this.http.post<MovimentoContagemDto>(`${this.baseUrl}/${contagemId}/movimentos`, payload);
+  registrarMovimento(rodadaId: string, payload: RegistrarMovimentoPayload): Observable<MovimentoContagemDto> {
+    return this.http.post<MovimentoContagemDto>(`${this.baseUrl}/${rodadaId}/movimentos`, payload);
   }
 
-  finalizar(contagemId: string): Observable<FinalizarContagemDto> {
-    return this.http.post<FinalizarContagemDto>(`${this.baseUrl}/${contagemId}/finalizar`, {});
+  finalizarOperador(rodadaId: string): Observable<MinhaContagemDto> {
+    return this.http.post<MinhaContagemDto>(`${this.baseUrl}/${rodadaId}/finalizar-operador`, {});
+  }
+
+  finalizar(rodadaId: string): Observable<FinalizarContagemDto> {
+    return this.http.post<FinalizarContagemDto>(`${this.baseUrl}/${rodadaId}/finalizar`, {});
   }
 }

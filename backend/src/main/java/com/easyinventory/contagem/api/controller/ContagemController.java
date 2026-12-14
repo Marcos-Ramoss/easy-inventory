@@ -1,7 +1,6 @@
 package com.easyinventory.contagem.api.controller;
 
 import com.easyinventory.contagem.api.dto.AtribuicaoResponse;
-import com.easyinventory.contagem.api.dto.AtribuirContagemRequest;
 import com.easyinventory.contagem.api.dto.AtribuirMultiplosOperadoresRequest;
 import com.easyinventory.contagem.api.dto.ContagemEtapaResumoResponse;
 import com.easyinventory.contagem.api.dto.FinalizarContagemResponse;
@@ -9,8 +8,9 @@ import com.easyinventory.contagem.api.dto.ItemContagemCegaResponse;
 import com.easyinventory.contagem.api.dto.MinhaContagemResponse;
 import com.easyinventory.contagem.api.dto.MovimentoContagemResponse;
 import com.easyinventory.contagem.api.dto.RegistrarMovimentoRequest;
-import com.easyinventory.contagem.application.usecase.AtribuirContagemUseCase;
+import com.easyinventory.contagem.application.mapper.ContagemMapper;
 import com.easyinventory.contagem.application.usecase.AtribuirMultiplosOperadoresUseCase;
+import com.easyinventory.contagem.application.usecase.FinalizarContagemOperadorUseCase;
 import com.easyinventory.contagem.application.usecase.FinalizarContagemUseCase;
 import com.easyinventory.contagem.application.usecase.ListarContagensDoInventarioUseCase;
 import com.easyinventory.contagem.application.usecase.ListarItensContagemCegaUseCase;
@@ -36,92 +36,109 @@ import java.util.UUID;
 @RequestMapping("/api/contagens")
 public class ContagemController {
 
-    private final ListarContagensDoInventarioUseCase listarContagensDoInventarioUseCase;
-    private final AtribuirContagemUseCase atribuirContagemUseCase;
-    private final AtribuirMultiplosOperadoresUseCase atribuirMultiplosOperadoresUseCase;
-    private final ListarMinhasContagensUseCase listarMinhasContagensUseCase;
-    private final ListarItensContagemCegaUseCase listarItensContagemCegaUseCase;
-    private final RegistrarMovimentoContagemUseCase registrarMovimentoContagemUseCase;
-    private final FinalizarContagemUseCase finalizarContagemUseCase;
+        private final ListarContagensDoInventarioUseCase listarContagensDoInventarioUseCase;
+        private final AtribuirMultiplosOperadoresUseCase atribuirMultiplosOperadoresUseCase;
+        private final ListarMinhasContagensUseCase listarMinhasContagensUseCase;
+        private final ListarItensContagemCegaUseCase listarItensContagemCegaUseCase;
+        private final RegistrarMovimentoContagemUseCase registrarMovimentoContagemUseCase;
+        private final FinalizarContagemOperadorUseCase finalizarContagemOperadorUseCase;
+        private final FinalizarContagemUseCase finalizarContagemUseCase;
+        private final ContagemMapper contagemMapper;
 
-    public ContagemController(
-            ListarContagensDoInventarioUseCase listarContagensDoInventarioUseCase,
-            AtribuirContagemUseCase atribuirContagemUseCase,
-            AtribuirMultiplosOperadoresUseCase atribuirMultiplosOperadoresUseCase,
-            ListarMinhasContagensUseCase listarMinhasContagensUseCase,
-            ListarItensContagemCegaUseCase listarItensContagemCegaUseCase,
-            RegistrarMovimentoContagemUseCase registrarMovimentoContagemUseCase,
-            FinalizarContagemUseCase finalizarContagemUseCase
-    ) {
-        this.listarContagensDoInventarioUseCase = listarContagensDoInventarioUseCase;
-        this.atribuirContagemUseCase = atribuirContagemUseCase;
-        this.atribuirMultiplosOperadoresUseCase = atribuirMultiplosOperadoresUseCase;
-        this.listarMinhasContagensUseCase = listarMinhasContagensUseCase;
-        this.listarItensContagemCegaUseCase = listarItensContagemCegaUseCase;
-        this.registrarMovimentoContagemUseCase = registrarMovimentoContagemUseCase;
-        this.finalizarContagemUseCase = finalizarContagemUseCase;
-    }
+        public ContagemController(
+                        ListarContagensDoInventarioUseCase listarContagensDoInventarioUseCase,
+                        AtribuirMultiplosOperadoresUseCase atribuirMultiplosOperadoresUseCase,
+                        ListarMinhasContagensUseCase listarMinhasContagensUseCase,
+                        ListarItensContagemCegaUseCase listarItensContagemCegaUseCase,
+                        RegistrarMovimentoContagemUseCase registrarMovimentoContagemUseCase,
+                        FinalizarContagemOperadorUseCase finalizarContagemOperadorUseCase,
+                        FinalizarContagemUseCase finalizarContagemUseCase,
+                        ContagemMapper contagemMapper) {
+                this.listarContagensDoInventarioUseCase = listarContagensDoInventarioUseCase;
+                this.atribuirMultiplosOperadoresUseCase = atribuirMultiplosOperadoresUseCase;
+                this.listarMinhasContagensUseCase = listarMinhasContagensUseCase;
+                this.listarItensContagemCegaUseCase = listarItensContagemCegaUseCase;
+                this.registrarMovimentoContagemUseCase = registrarMovimentoContagemUseCase;
+                this.finalizarContagemOperadorUseCase = finalizarContagemOperadorUseCase;
+                this.finalizarContagemUseCase = finalizarContagemUseCase;
+                this.contagemMapper = contagemMapper;
+        }
 
-    @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
-    public ResponseEntity<List<ContagemEtapaResumoResponse>> listarPorInventario(
-            @RequestParam UUID inventarioId,
-            Authentication authentication) {
-        UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(listarContagensDoInventarioUseCase.executar(inventarioId, usuarioId));
-    }
+        @GetMapping
+        @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+        public ResponseEntity<List<ContagemEtapaResumoResponse>> listarPorInventario(
+                        @RequestParam UUID inventarioId,
+                        Authentication authentication) {
+                UUID usuarioId = (UUID) authentication.getPrincipal();
+                List<ContagemEtapaResumoResponse> responses = listarContagensDoInventarioUseCase
+                                .executar(inventarioId, usuarioId).stream()
+                                .map(contagemMapper::toEtapaResumoResponse)
+                                .toList();
+                return ResponseEntity.ok(responses);
+        }
 
-    @PostMapping("/{contagemId}/atribuicoes")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
-    public ResponseEntity<AtribuicaoResponse> atribuir(
-            @PathVariable UUID contagemId,
-            @Valid @RequestBody AtribuirContagemRequest request,
-            Authentication authentication) {
-        UUID solicitanteId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(atribuirContagemUseCase.executar(contagemId, request, solicitanteId));
-    }
+        @PostMapping("/{rodadaId}/atribuicoes/lote")
+        @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+        public ResponseEntity<List<AtribuicaoResponse>> atribuirEmLote(
+                        @PathVariable UUID rodadaId,
+                        @Valid @RequestBody AtribuirMultiplosOperadoresRequest request,
+                        Authentication authentication) {
+                UUID solicitanteId = (UUID) authentication.getPrincipal();
+                var command = contagemMapper.toCommand(rodadaId, request, solicitanteId);
+                List<AtribuicaoResponse> responses = atribuirMultiplosOperadoresUseCase.executar(command).stream()
+                                .map(contagemMapper::toAtribuicaoResponse)
+                                .toList();
+                return ResponseEntity.status(HttpStatus.CREATED).body(responses);
+        }
 
-    @PostMapping("/{contagemId}/atribuicoes/lote")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
-    public ResponseEntity<List<AtribuicaoResponse>> atribuirEmLote(
-            @PathVariable UUID contagemId,
-            @Valid @RequestBody AtribuirMultiplosOperadoresRequest request,
-            Authentication authentication) {
-        UUID solicitanteId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(atribuirMultiplosOperadoresUseCase.executar(contagemId, request, solicitanteId));
-    }
+        @GetMapping("/minhas")
+        public ResponseEntity<List<MinhaContagemResponse>> minhas(Authentication authentication) {
+                UUID usuarioId = (UUID) authentication.getPrincipal();
+                List<MinhaContagemResponse> responses = listarMinhasContagensUseCase.executar(usuarioId).stream()
+                                .map(contagemMapper::toMinhaContagemResponse)
+                                .toList();
+                return ResponseEntity.ok(responses);
+        }
 
-    @GetMapping("/minhas")
-    public ResponseEntity<List<MinhaContagemResponse>> minhas(Authentication authentication) {
-        UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(listarMinhasContagensUseCase.executar(usuarioId));
-    }
+        @GetMapping("/{rodadaId}/itens")
+        public ResponseEntity<List<ItemContagemCegaResponse>> listarItensCegos(
+                        @PathVariable UUID rodadaId,
+                        Authentication authentication) {
+                UUID usuarioId = (UUID) authentication.getPrincipal();
+                List<ItemContagemCegaResponse> responses = listarItensContagemCegaUseCase
+                                .executar(rodadaId, usuarioId).stream()
+                                .map(contagemMapper::toItemCegoResponse)
+                                .toList();
+                return ResponseEntity.ok(responses);
+        }
 
-    @GetMapping("/{contagemId}/itens")
-    public ResponseEntity<List<ItemContagemCegaResponse>> listarItensCegos(
-            @PathVariable UUID contagemId,
-            Authentication authentication) {
-        UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(listarItensContagemCegaUseCase.executar(contagemId, usuarioId));
-    }
+        @PostMapping("/{rodadaId}/movimentos")
+        public ResponseEntity<MovimentoContagemResponse> registrarMovimento(
+                        @PathVariable UUID rodadaId,
+                        @Valid @RequestBody RegistrarMovimentoRequest request,
+                        Authentication authentication) {
+                UUID usuarioId = (UUID) authentication.getPrincipal();
+                var command = contagemMapper.toCommand(rodadaId, request, usuarioId);
+                var resultado = registrarMovimentoContagemUseCase.executar(command);
+                return ResponseEntity.ok(contagemMapper.toMovimentoResponse(resultado));
+        }
 
-    @PostMapping("/{contagemId}/movimentos")
-    public ResponseEntity<MovimentoContagemResponse> registrarMovimento(
-            @PathVariable UUID contagemId,
-            @Valid @RequestBody RegistrarMovimentoRequest request,
-            Authentication authentication) {
-        UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(registrarMovimentoContagemUseCase.executar(contagemId, request, usuarioId));
-    }
+        @PostMapping("/{rodadaId}/finalizar-operador")
+        public ResponseEntity<MinhaContagemResponse> finalizarOperador(
+                        @PathVariable UUID rodadaId,
+                        Authentication authentication) {
+                UUID usuarioId = (UUID) authentication.getPrincipal();
+                var resultado = finalizarContagemOperadorUseCase.executar(rodadaId, usuarioId);
+                return ResponseEntity.ok(contagemMapper.toMinhaContagemResponse(resultado));
+        }
 
-    @PostMapping("/{contagemId}/finalizar")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
-    public ResponseEntity<FinalizarContagemResponse> finalizar(
-            @PathVariable UUID contagemId,
-            Authentication authentication) {
-        UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(finalizarContagemUseCase.executar(contagemId, usuarioId));
-    }
+        @PostMapping("/{rodadaId}/finalizar")
+        @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+        public ResponseEntity<FinalizarContagemResponse> finalizarRodada(
+                        @PathVariable UUID rodadaId,
+                        Authentication authentication) {
+                UUID usuarioId = (UUID) authentication.getPrincipal();
+                var resultado = finalizarContagemUseCase.executar(rodadaId, usuarioId);
+                return ResponseEntity.ok(contagemMapper.toFinalizarContagemResponse(resultado));
+        }
 }

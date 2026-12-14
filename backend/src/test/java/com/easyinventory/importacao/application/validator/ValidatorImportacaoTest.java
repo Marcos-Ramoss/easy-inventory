@@ -8,7 +8,6 @@ import com.easyinventory.importacao.infrastructure.leitor.LeitorPlanilhaResolver
 import com.easyinventory.importacao.infrastructure.leitor.ValidadorLinhaPlanilha;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
 
 import java.util.List;
 
@@ -31,25 +30,22 @@ class ValidatorImportacaoTest {
 
     @Test
     void deveRejeitarArquivoComExtensaoNaoSuportada() {
-        MockMultipartFile pdf = new MockMultipartFile("arquivo", "dados.pdf", "application/pdf", "a,b".getBytes());
-        assertThrows(PlanilhaInvalidaException.class, () -> validator.validarArquivo(pdf));
+        assertThrows(PlanilhaInvalidaException.class,
+                () -> validator.validarArquivo("dados.pdf", "a,b".getBytes()));
     }
 
     @Test
     void deveAceitarXlsxXlsECsv() {
-        MockMultipartFile xlsx = new MockMultipartFile("arquivo", "estoque.xlsx", "application/octet-stream", new byte[]{1});
-        MockMultipartFile xls = new MockMultipartFile("arquivo", "estoque.xls", "application/octet-stream", new byte[]{1});
-        MockMultipartFile csv = new MockMultipartFile("arquivo", "estoque.csv", "text/csv", "a;b".getBytes());
-        assertDoesNotThrow(() -> validator.validarArquivo(xlsx));
-        assertDoesNotThrow(() -> validator.validarArquivo(xls));
-        assertDoesNotThrow(() -> validator.validarArquivo(csv));
+        assertDoesNotThrow(() -> validator.validarArquivo("estoque.xlsx", new byte[]{1}));
+        assertDoesNotThrow(() -> validator.validarArquivo("estoque.xls", new byte[]{1}));
+        assertDoesNotThrow(() -> validator.validarArquivo("estoque.csv", "a;b".getBytes()));
     }
 
     @Test
     void deveRejeitarConfirmacaoQuandoHouverLinhaComErro() {
         List<LinhaPlanilhaLida> linhas = List.of(
-                new LinhaPlanilhaLida(2, "7891", "SKU-1", "Produto A", 10, "A-01", null),
-                new LinhaPlanilhaLida(3, "", "SKU-2", "Produto B", 5, "A-02", "Código de barras obrigatório.")
+                new LinhaPlanilhaLida(2, "7891", "SKU-1", "Produto A", 10, "UN", "A-01", null),
+                new LinhaPlanilhaLida(3, "", "SKU-2", "Produto B", 5, "UN", "A-02", "Código obrigatório.")
         );
         assertThrows(PlanilhaInvalidaException.class, () -> validator.validarLinhasParaConfirmacao(linhas));
     }

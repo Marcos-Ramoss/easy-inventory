@@ -1,15 +1,13 @@
 package com.easyinventory.inventario.application.usecase;
 
-import com.easyinventory.inventario.api.dto.InventarioItemResponse;
-import com.easyinventory.inventario.api.dto.ResolverExcecaoRequest;
-import com.easyinventory.inventario.application.mapper.InventarioMapper;
+import com.easyinventory.inventario.application.command.ResolverExcecaoCommand;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
 import com.easyinventory.inventario.domain.exception.InventarioNaoEncontradoException;
 import com.easyinventory.inventario.domain.exception.InventarioStatusInvalidoException;
-import com.easyinventory.inventario.domain.model.InventarioItem;
+import com.easyinventory.inventario.domain.model.ItemInventario;
 import com.easyinventory.inventario.domain.model.Ocorrencia;
 import com.easyinventory.inventario.domain.model.StatusInventarioItem;
-import com.easyinventory.inventario.infrastructure.repository.InventarioItemRepository;
+import com.easyinventory.inventario.infrastructure.repository.ItemInventarioRepository;
 import com.easyinventory.inventario.infrastructure.repository.OcorrenciaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,37 +18,28 @@ import java.util.UUID;
 @Service
 public class ResolverExcecaoItemUseCase {
 
-    private static final short ETAPA_SUPERVISOR = 3;
+    private static final short RODADA_SUPERVISOR = 3;
     private static final String TIPO_EXCECAO_DIVERGENCIA = "DIVERGENCIA_3_CONTAGENS";
-    private static final String STATUS_RESOLVIDA = "RESOLVIDA";
 
     private final ValidatorInventario validatorInventario;
-    private final InventarioItemRepository inventarioItemRepository;
+    private final ItemInventarioRepository itemInventarioRepository;
     private final OcorrenciaRepository ocorrenciaRepository;
-    private final InventarioMapper inventarioMapper;
 
     public ResolverExcecaoItemUseCase(
             ValidatorInventario validatorInventario,
-            InventarioItemRepository inventarioItemRepository,
-            OcorrenciaRepository ocorrenciaRepository,
-            InventarioMapper inventarioMapper
+            ItemInventarioRepository itemInventarioRepository,
+            OcorrenciaRepository ocorrenciaRepository
     ) {
         this.validatorInventario = validatorInventario;
-        this.inventarioItemRepository = inventarioItemRepository;
+        this.itemInventarioRepository = itemInventarioRepository;
         this.ocorrenciaRepository = ocorrenciaRepository;
-        this.inventarioMapper = inventarioMapper;
     }
 
     @Transactional
-    public InventarioItemResponse executar(
-            UUID inventarioId,
-            UUID itemId,
-            ResolverExcecaoRequest request,
-            UUID supervisorId
-    ) {
-        validatorInventario.validarAcessoInventario(inventarioId, supervisorId);
-        InventarioItem item = inventarioItemRepository.findById(itemId)
-                .filter(i -> i.getInventarioId().equals(inventarioId))
+    public ItemInventario executar(ResolverExcecaoCommand command) {
+        validatorInventario.validarAcessoInventario(command.getInventarioId(), command.getSupervisorId());
+        ItemInventario item = itemInventarioRepository.findById(command.getItemId())
+                .filter(i -> i.getInventarioId().equals(command.getInventarioId()))
                 .orElseThrow(() -> new InventarioNaoEncontradoException("Item não encontrado neste inventário."));
 
         if (item.getStatus() != StatusInventarioItem.ANALISE_SUPERVISOR) {
@@ -59,24 +48,20 @@ public class ResolverExcecaoItemUseCase {
             );
         }
 
-        OffsetDateTime agora = OffsetDateTime.now();
-        item.validarNaEtapa(request.getQuantidadeValidada(), ETAPA_SUPERVISOR, supervisorId, agora);
-        inventarioItemRepository.save(item);
+        item.validarNaRodada(command.getQuantidadeValidada(), RODADA_SUPERVISOR);
+        ItemInventario salvo = itemInventarioRepository.save(item);
 
         ocorrenciaRepository.save(new Ocorrencia(
                 UUID.randomUUID(),
-                inventarioId,
-                itemId,
-                null,
+                command.getInventarioId(),
+                command.getItemId(),
                 TIPO_EXCECAO_DIVERGENCIA,
-                request.getQuantidadeValidada(),
-                STATUS_RESOLVIDA,
-                request.getJustificativa().trim(),
-                supervisorId,
-                agora,
-                agora
+                command.getQuantidadeValidada(),
+                command.getJustificativa(),
+                command.getSupervisorId(),
+                OffsetDateTime.now()
         ));
 
-        return inventarioMapper.toItemResponse(item);
+        return salvo;
     }
 }

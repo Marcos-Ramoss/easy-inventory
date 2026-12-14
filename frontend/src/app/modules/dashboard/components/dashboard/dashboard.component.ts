@@ -8,8 +8,8 @@ import { ProgressBarModule } from 'primeng/progressbar';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { EmpresaDto } from '../../../empresa/models/empresa.models';
-import { EmpresaService } from '../../../empresa/services/empresa.service';
+import { ClienteDto } from '../../../cliente/models/cliente.models';
+import { ClienteService } from '../../../cliente/services/cliente.service';
 import { DashboardResumoDto } from '../../models/dashboard.models';
 import { DashboardService } from '../../services/dashboard.service';
 
@@ -31,22 +31,22 @@ import { DashboardService } from '../../services/dashboard.service';
   styleUrl: './dashboard.component.scss'
 })
 export class DashboardComponent implements OnInit {
-  private readonly empresaService = inject(EmpresaService);
+  private readonly clienteService = inject(ClienteService);
   private readonly dashboardService = inject(DashboardService);
 
-  readonly empresas = signal<EmpresaDto[]>([]);
+  readonly clientes = signal<ClienteDto[]>([]);
   readonly resumo = signal<DashboardResumoDto | null>(null);
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
 
-  empresaSelecionadaId: string | null = null;
+  clienteSelecionadoId: string | null = null;
 
   ngOnInit(): void {
-    this.empresaService.listarMinhas().subscribe({
+    this.clienteService.listar().subscribe({
       next: (lista) => {
-        this.empresas.set(lista);
+        this.clientes.set(lista);
         if (lista.length > 0) {
-          this.empresaSelecionadaId = lista[0].id;
+          this.clienteSelecionadoId = lista[0].id;
           this.carregarResumo(lista[0].id);
         } else {
           this.carregando.set(false);
@@ -54,16 +54,16 @@ export class DashboardComponent implements OnInit {
       },
       error: () => {
         this.carregando.set(false);
-        this.erro.set('Não foi possível carregar as empresas.');
+        this.erro.set('Não foi possível carregar os clientes.');
       }
     });
   }
 
-  carregarResumo(empresaId: string): void {
+  carregarResumo(clienteId: string): void {
     this.carregando.set(true);
     this.erro.set(null);
 
-    this.dashboardService.obterResumo(empresaId).subscribe({
+    this.dashboardService.obterResumo(clienteId).subscribe({
       next: (res) => {
         this.resumo.set(res);
         this.carregando.set(false);

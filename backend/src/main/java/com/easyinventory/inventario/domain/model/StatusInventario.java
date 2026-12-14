@@ -1,9 +1,8 @@
 package com.easyinventory.inventario.domain.model;
 
 public enum StatusInventario {
-    RASCUNHO,
-    PUBLICADO,
+    ABERTO,
     EM_CONTAGEM,
-    ENCERRADO,
+    FINALIZADO,
     CANCELADO
 }

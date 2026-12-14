@@ -2,13 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AtribuicaoDto,
-  AtribuirContagemPayload,
   ContagemEtapaResumoDto,
   FinalizarContagemDto,
   ItemContagemCegaDto,
   MinhaContagemDto,
   MovimentoContagemDto,
-  OrigemMovimentoContagem,
   TipoMovimentoContagem
 } from '../models/contagem.models';
 import { ContagemRepository } from '../repositories/contagem.repository';
@@ -21,39 +19,39 @@ export class ContagemService {
     return this.contagemRepository.listarPorInventario(inventarioId);
   }
 
-  atribuir(contagemId: string, payload: AtribuirContagemPayload): Observable<AtribuicaoDto> {
-    return this.contagemRepository.atribuir(contagemId, payload);
-  }
-
-  atribuirEmLote(contagemId: string, usuarioIds: string[]): Observable<AtribuicaoDto[]> {
-    return this.contagemRepository.atribuirEmLote(contagemId, usuarioIds);
+  atribuirEmLote(rodadaId: string, usuarioIds: string[]): Observable<AtribuicaoDto[]> {
+    return this.contagemRepository.atribuirEmLote(rodadaId, usuarioIds);
   }
 
   minhas(): Observable<MinhaContagemDto[]> {
     return this.contagemRepository.minhas();
   }
 
-  listarItensCegos(contagemId: string): Observable<ItemContagemCegaDto[]> {
-    return this.contagemRepository.listarItensCegos(contagemId);
+  listarItensCegos(rodadaId: string): Observable<ItemContagemCegaDto[]> {
+    return this.contagemRepository.listarItensCegos(rodadaId);
   }
 
   registrarMovimento(
+    rodadaId: string,
     contagemId: string,
-    contagemItemId: string,
     tipo: TipoMovimentoContagem,
     quantidadeDelta: number,
-    origem: OrigemMovimentoContagem = 'MANUAL'
+    observacao?: string
   ): Observable<MovimentoContagemDto> {
-    return this.contagemRepository.registrarMovimento(contagemId, {
+    return this.contagemRepository.registrarMovimento(rodadaId, {
       eventoClienteId: crypto.randomUUID(),
-      contagemItemId,
+      contagemId,
       tipo,
       quantidadeDelta,
-      origem
+      observacao
     });
   }
 
-  finalizar(contagemId: string): Observable<FinalizarContagemDto> {
-    return this.contagemRepository.finalizar(contagemId);
+  finalizarOperador(rodadaId: string): Observable<MinhaContagemDto> {
+    return this.contagemRepository.finalizarOperador(rodadaId);
+  }
+
+  finalizar(rodadaId: string): Observable<FinalizarContagemDto> {
+    return this.contagemRepository.finalizar(rodadaId);
   }
 }

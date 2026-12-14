@@ -1,15 +1,15 @@
 package com.easyinventory.contagem.application.usecase;
 
-import com.easyinventory.contagem.api.dto.AtribuicaoResponse;
-import com.easyinventory.contagem.api.dto.AtribuirMultiplosOperadoresRequest;
-import com.easyinventory.contagem.application.mapper.ContagemMapper;
+import com.easyinventory.cliente.application.validator.ValidatorCliente;
+import com.easyinventory.contagem.application.command.AtribuirOperadoresCommand;
+import com.easyinventory.contagem.application.result.AtribuicaoResult;
 import com.easyinventory.contagem.application.validator.ValidatorContagem;
-import com.easyinventory.contagem.domain.model.Atribuicao;
+import com.easyinventory.contagem.domain.exception.OperadorRepetidoNaRecontagemException;
 import com.easyinventory.contagem.domain.model.Contagem;
-import com.easyinventory.contagem.domain.model.ContagemItem;
-import com.easyinventory.contagem.infrastructure.repository.AtribuicaoRepository;
-import com.easyinventory.contagem.infrastructure.repository.ContagemItemRepository;
-import com.easyinventory.empresa.application.validator.ValidatorEmpresa;
+import com.easyinventory.contagem.domain.model.ContagemOperador;
+import com.easyinventory.contagem.domain.model.ContagemRodada;
+import com.easyinventory.contagem.infrastructure.repository.ContagemOperadorRepository;
+import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
 import com.easyinventory.inventario.domain.model.Inventario;
 import org.springframework.stereotype.Service;
@@ -18,82 +18,91 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class AtribuirMultiplosOperadoresUseCase {
 
-    private static final String STATUS_ATRIBUICAO_ATIVA = "ATIVA";
+        private final ValidatorContagem validatorContagem;
+        private final ValidatorInventario validatorInventario;
+        private final ValidatorCliente validatorCliente;
+        private final ContagemOperadorRepository contagemOperadorRepository;
+        private final ContagemRepository contagemRepository;
 
-    private final ValidatorContagem validatorContagem;
-    private final ValidatorInventario validatorInventario;
-    private final ValidatorEmpresa validatorEmpresa;
-    private final AtribuicaoRepository atribuicaoRepository;
-    private final ContagemItemRepository contagemItemRepository;
-    private final ContagemMapper contagemMapper;
-
-    public AtribuirMultiplosOperadoresUseCase(
-            ValidatorContagem validatorContagem,
-            ValidatorInventario validatorInventario,
-            ValidatorEmpresa validatorEmpresa,
-            AtribuicaoRepository atribuicaoRepository,
-            ContagemItemRepository contagemItemRepository,
-            ContagemMapper contagemMapper
-    ) {
-        this.validatorContagem = validatorContagem;
-        this.validatorInventario = validatorInventario;
-        this.validatorEmpresa = validatorEmpresa;
-        this.atribuicaoRepository = atribuicaoRepository;
-        this.contagemItemRepository = contagemItemRepository;
-        this.contagemMapper = contagemMapper;
-    }
-
-    @Transactional
-    public List<AtribuicaoResponse> executar(
-            UUID contagemId,
-            AtribuirMultiplosOperadoresRequest request,
-            UUID solicitanteId
-    ) {
-        Contagem contagem = validatorContagem.validarContagemAberta(contagemId);
-        Inventario inventario = validatorInventario.validarAcessoInventario(contagem.getInventarioId(), solicitanteId);
-
-        List<UUID> usuarioIds = request.getUsuarioIds().stream().distinct().toList();
-        usuarioIds.forEach(uid -> validatorEmpresa.validarAcessoEmpresa(inventario.getEmpresaId(), uid));
-
-        List<Atribuicao> atribuicoes = usuarioIds.stream()
-                .map(uid -> obterOuCriarAtribuicao(contagemId, uid))
-                .toList();
-
-        List<ContagemItem> livres = contagemItemRepository.findByContagemId(contagemId).stream()
-                .filter(item -> item.getAtribuicaoId() == null)
-                .toList();
-
-        Map<UUID, Integer> contagemPorAtribuicao = distribuirEquilibrado(livres, atribuicoes);
-        contagemItemRepository.saveAll(livres);
-
-        return atribuicoes.stream()
-                .map(atr -> contagemMapper.toAtribuicaoResponse(atr, contagemPorAtribuicao.getOrDefault(atr.getId(), 0)))
-                .toList();
-    }
-
-    private Map<UUID, Integer> distribuirEquilibrado(List<ContagemItem> itensLivres, List<Atribuicao> atribuicoes) {
-        Map<UUID, Integer> totais = new HashMap<>();
-        for (int i = 0; i < itensLivres.size(); i++) {
-            Atribuicao alvo = atribuicoes.get(i % atribuicoes.size());
-            itensLivres.get(i).atribuir(alvo.getId());
-            totais.merge(alvo.getId(), 1, Integer::sum);
+        public AtribuirMultiplosOperadoresUseCase(
+                        ValidatorContagem validatorContagem,
+                        ValidatorInventario validatorInventario,
+                        ValidatorCliente validatorCliente,
+                        ContagemOperadorRepository contagemOperadorRepository,
+                        ContagemRepository contagemRepository) {
+                this.validatorContagem = validatorContagem;
+                this.validatorInventario = validatorInventario;
+                this.validatorCliente = validatorCliente;
+                this.contagemOperadorRepository = contagemOperadorRepository;
+                this.contagemRepository = contagemRepository;
         }
-        return totais;
-    }
 
-    private Atribuicao obterOuCriarAtribuicao(UUID contagemId, UUID usuarioId) {
-        return atribuicaoRepository.findByContagemIdAndUsuarioId(contagemId, usuarioId)
-                .orElseGet(() -> atribuicaoRepository.save(new Atribuicao(
-                        UUID.randomUUID(),
-                        contagemId,
-                        usuarioId,
-                        null,
-                        STATUS_ATRIBUICAO_ATIVA
-                )));
-    }
+        @Transactional
+        public List<AtribuicaoResult> executar(AtribuirOperadoresCommand command) {
+                ContagemRodada rodada = validatorContagem.validarRodadaAberta(command.getRodadaId());
+                Inventario inventario = validatorInventario.validarAcessoInventario(
+                                rodada.getInventarioId(), command.getSolicitanteId());
+
+                List<UUID> usuarioIds = command.getUsuarioIds().stream().distinct().toList();
+                usuarioIds.forEach(uid -> validatorCliente.validarUsuarioPertenceAoCliente(inventario.getClienteId(),
+                                uid));
+
+                List<ContagemOperador> operadores = usuarioIds.stream()
+                                .map(uid -> obterOuCriarOperador(command.getRodadaId(), uid))
+                                .toList();
+
+                List<Contagem> livres = contagemRepository.findByRodadaId(command.getRodadaId()).stream()
+                                .filter(c -> c.getUsuarioId() == null)
+                                .toList();
+
+                Map<UUID, Set<UUID>> operadoresAnteriores = validatorContagem.carregarOperadoresAnterioresPorItem(
+                                rodada.getInventarioId(), rodada.getNumeroContagem());
+
+                Map<UUID, Integer> totaisPorUsuario = distribuirEquilibrado(livres, operadores, operadoresAnteriores);
+                contagemRepository.saveAll(livres);
+
+                return operadores.stream()
+                                .map(op -> new AtribuicaoResult(op,
+                                                totaisPorUsuario.getOrDefault(op.getUsuarioId(), 0)))
+                                .toList();
+        }
+
+        private Map<UUID, Integer> distribuirEquilibrado(
+                        List<Contagem> itensLivres,
+                        List<ContagemOperador> operadores,
+                        Map<UUID, Set<UUID>> operadoresAnteriores) {
+                Map<UUID, Integer> totais = new HashMap<>();
+                int indice = 0;
+                for (Contagem item : itensLivres) {
+                        Set<UUID> bloqueados = operadoresAnteriores.getOrDefault(item.getItemInventarioId(), Set.of());
+                        List<ContagemOperador> elegiveis = operadores.stream()
+                                        .filter(op -> !bloqueados.contains(op.getUsuarioId()))
+                                        .toList();
+                        if (elegiveis.isEmpty()) {
+                                throw new OperadorRepetidoNaRecontagemException(
+                                                "Não há operador distinto disponível para recontagem de todos os itens selecionados.");
+                        }
+                        ContagemOperador alvo = elegiveis.get(indice % elegiveis.size());
+                        item.atribuirOperador(alvo.getUsuarioId());
+                        totais.merge(alvo.getUsuarioId(), 1, Integer::sum);
+                        indice++;
+                }
+                return totais;
+        }
+
+        private ContagemOperador obterOuCriarOperador(UUID rodadaId, UUID usuarioId) {
+                return contagemOperadorRepository.findByRodadaIdAndUsuarioId(rodadaId, usuarioId)
+                                .orElseGet(() -> contagemOperadorRepository.save(new ContagemOperador(
+                                                UUID.randomUUID(),
+                                                rodadaId,
+                                                usuarioId,
+                                                false,
+                                                null)));
+        }
 }

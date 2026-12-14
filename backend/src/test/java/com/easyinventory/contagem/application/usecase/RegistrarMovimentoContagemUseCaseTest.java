@@ -1,19 +1,13 @@
 package com.easyinventory.contagem.application.usecase;
 
-import com.easyinventory.contagem.api.dto.MovimentoContagemResponse;
-import com.easyinventory.contagem.api.dto.RegistrarMovimentoRequest;
-import com.easyinventory.contagem.application.mapper.ContagemMapper;
+import com.easyinventory.contagem.application.command.RegistrarMovimentoCommand;
+import com.easyinventory.contagem.application.result.MovimentoContagemResult;
 import com.easyinventory.contagem.application.validator.ValidatorContagem;
-import com.easyinventory.contagem.domain.model.Atribuicao;
 import com.easyinventory.contagem.domain.model.Contagem;
-import com.easyinventory.contagem.domain.model.ContagemItem;
-import com.easyinventory.contagem.domain.model.ContagemMovimento;
-import com.easyinventory.contagem.domain.model.OrigemMovimentoContagem;
-import com.easyinventory.contagem.domain.model.StatusContagem;
-import com.easyinventory.contagem.domain.model.StatusContagemItem;
+import com.easyinventory.contagem.domain.model.ContagemOperador;
+import com.easyinventory.contagem.domain.model.ContagemRodada;
+import com.easyinventory.contagem.domain.model.StatusContagemLinha;
 import com.easyinventory.contagem.domain.model.TipoMovimentoContagem;
-import com.easyinventory.contagem.infrastructure.repository.ContagemItemRepository;
-import com.easyinventory.contagem.infrastructure.repository.ContagemMovimentoRepository;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +16,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.OffsetDateTime;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,85 +35,66 @@ class RegistrarMovimentoContagemUseCaseTest {
     @Mock
     private ContagemRepository contagemRepository;
 
-    @Mock
-    private ContagemItemRepository contagemItemRepository;
-
-    @Mock
-    private ContagemMovimentoRepository contagemMovimentoRepository;
-
     private RegistrarMovimentoContagemUseCase useCase;
 
     @BeforeEach
     void setUp() {
         useCase = new RegistrarMovimentoContagemUseCase(
                 validatorContagem,
-                contagemRepository,
-                contagemItemRepository,
-                contagemMovimentoRepository,
-                new ContagemMapper()
+                contagemRepository
         );
     }
 
     @Test
     void deveRegistrarIncrementoEAtualizarQuantidade() {
+        UUID rodadaId = UUID.randomUUID();
         UUID contagemId = UUID.randomUUID();
-        UUID atribuicaoId = UUID.randomUUID();
-        UUID itemId = UUID.randomUUID();
         UUID usuarioId = UUID.randomUUID();
         UUID eventoId = UUID.randomUUID();
 
-        Contagem contagem = new Contagem(contagemId, UUID.randomUUID(), (short) 1, StatusContagem.ABERTA, OffsetDateTime.now());
-        Atribuicao atribuicao = new Atribuicao(atribuicaoId, contagemId, usuarioId, null, "ATIVA");
-        ContagemItem item = new ContagemItem(itemId, contagemId, UUID.randomUUID(), atribuicaoId, StatusContagemItem.PENDENTE);
+        ContagemRodada rodada = new ContagemRodada(rodadaId, UUID.randomUUID(), (short) 1, false, OffsetDateTime.now(), null, null);
+        ContagemOperador operador = new ContagemOperador(UUID.randomUUID(), rodadaId, usuarioId, false, null);
+        Contagem linha = new Contagem(contagemId, UUID.randomUUID(), UUID.randomUUID(), rodadaId, (short) 1, usuarioId, StatusContagemLinha.PENDENTE);
 
-        when(validatorContagem.validarContagemAberta(contagemId)).thenReturn(contagem);
-        when(validatorContagem.validarAtribuicaoDoOperador(contagemId, usuarioId)).thenReturn(atribuicao);
-        when(validatorContagem.validarItemDaAtribuicao(contagemId, itemId, atribuicaoId)).thenReturn(item);
-        when(contagemMovimentoRepository.findByContagemItemIdAndEventoClienteId(itemId, eventoId))
-                .thenReturn(Optional.empty());
+        when(validatorContagem.validarRodadaAberta(rodadaId)).thenReturn(rodada);
+        when(validatorContagem.validarOperadorNaRodada(rodadaId, usuarioId)).thenReturn(operador);
+        when(validatorContagem.validarItemDoOperador(rodadaId, contagemId, usuarioId)).thenReturn(linha);
         when(validatorContagem.calcularNovaQuantidade(null, TipoMovimentoContagem.INCREMENTO, 1)).thenReturn(1);
-        when(contagemMovimentoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(contagemRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        RegistrarMovimentoRequest request = new RegistrarMovimentoRequest(
-                eventoId, itemId, TipoMovimentoContagem.INCREMENTO, 1, OrigemMovimentoContagem.CAMERA, null
+        RegistrarMovimentoCommand command = new RegistrarMovimentoCommand(
+                rodadaId, contagemId, TipoMovimentoContagem.INCREMENTO, 1, eventoId, null, usuarioId
         );
-        MovimentoContagemResponse response = useCase.executar(contagemId, request, usuarioId);
+        MovimentoContagemResult result = useCase.executar(command);
 
-        assertFalse(response.isIdempotenteRepetido());
-        assertEquals(1, response.getQuantidadeNova());
-        assertEquals("CONTADO", response.getStatusItem());
-        assertEquals(StatusContagem.EM_ANDAMENTO, contagem.getStatus());
+        assertFalse(result.isIdempotenteRepetido());
+        assertEquals(1, result.getContagem().getQuantidade());
+        assertEquals(StatusContagemLinha.CONTADO, result.getContagem().getStatus());
     }
 
     @Test
-    void deveRetornarMovimentoExistenteQuandoEventoClienteIdForRepetido() {
+    void deveRetornarSemAlterarQuandoEventoClienteIdForRepetido() {
+        UUID rodadaId = UUID.randomUUID();
         UUID contagemId = UUID.randomUUID();
-        UUID atribuicaoId = UUID.randomUUID();
-        UUID itemId = UUID.randomUUID();
         UUID usuarioId = UUID.randomUUID();
         UUID eventoId = UUID.randomUUID();
 
-        Contagem contagem = new Contagem(contagemId, UUID.randomUUID(), (short) 1, StatusContagem.EM_ANDAMENTO, OffsetDateTime.now());
-        Atribuicao atribuicao = new Atribuicao(atribuicaoId, contagemId, usuarioId, null, "ATIVA");
-        ContagemItem item = new ContagemItem(itemId, contagemId, UUID.randomUUID(), atribuicaoId, StatusContagemItem.CONTADO);
-        ContagemMovimento existente = new ContagemMovimento(
-                UUID.randomUUID(), itemId, eventoId, TipoMovimentoContagem.INCREMENTO,
-                1, 0, 1, OrigemMovimentoContagem.CAMERA, null, usuarioId, OffsetDateTime.now(), OffsetDateTime.now()
+        ContagemRodada rodada = new ContagemRodada(rodadaId, UUID.randomUUID(), (short) 1, false, OffsetDateTime.now(), null, null);
+        ContagemOperador operador = new ContagemOperador(UUID.randomUUID(), rodadaId, usuarioId, false, null);
+        Contagem linha = new Contagem(contagemId, UUID.randomUUID(), UUID.randomUUID(), rodadaId, (short) 1, usuarioId, StatusContagemLinha.PENDENTE);
+        linha.registrarQuantidade(1, eventoId, null, OffsetDateTime.now());
+
+        when(validatorContagem.validarRodadaAberta(rodadaId)).thenReturn(rodada);
+        when(validatorContagem.validarOperadorNaRodada(rodadaId, usuarioId)).thenReturn(operador);
+        when(validatorContagem.validarItemDoOperador(rodadaId, contagemId, usuarioId)).thenReturn(linha);
+
+        RegistrarMovimentoCommand command = new RegistrarMovimentoCommand(
+                rodadaId, contagemId, TipoMovimentoContagem.INCREMENTO, 1, eventoId, null, usuarioId
         );
+        MovimentoContagemResult result = useCase.executar(command);
 
-        when(validatorContagem.validarContagemAberta(contagemId)).thenReturn(contagem);
-        when(validatorContagem.validarAtribuicaoDoOperador(contagemId, usuarioId)).thenReturn(atribuicao);
-        when(validatorContagem.validarItemDaAtribuicao(contagemId, itemId, atribuicaoId)).thenReturn(item);
-        when(contagemMovimentoRepository.findByContagemItemIdAndEventoClienteId(itemId, eventoId))
-                .thenReturn(Optional.of(existente));
-
-        RegistrarMovimentoRequest request = new RegistrarMovimentoRequest(
-                eventoId, itemId, TipoMovimentoContagem.INCREMENTO, 1, OrigemMovimentoContagem.CAMERA, null
-        );
-        MovimentoContagemResponse response = useCase.executar(contagemId, request, usuarioId);
-
-        assertTrue(response.isIdempotenteRepetido());
-        assertEquals(1, response.getQuantidadeNova());
-        verify(contagemMovimentoRepository, never()).save(any());
+        assertTrue(result.isIdempotenteRepetido());
+        assertEquals(1, result.getContagem().getQuantidade());
+        verify(contagemRepository, never()).save(any());
     }
 }

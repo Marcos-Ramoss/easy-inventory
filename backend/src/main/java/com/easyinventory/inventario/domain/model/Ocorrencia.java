@@ -13,7 +13,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "ocorrencias")
+@Table(name = "ocorrencia")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
@@ -25,20 +25,14 @@ public class Ocorrencia {
     @Column(name = "inventario_id", nullable = false)
     private UUID inventarioId;
 
-    @Column(name = "inventario_item_id")
-    private UUID inventarioItemId;
-
-    @Column(name = "codigo_informado", length = 80)
-    private String codigoInformado;
+    @Column(name = "item_inventario_id")
+    private UUID itemInventarioId;
 
     @Column(nullable = false, length = 40)
     private String tipo;
 
     @Column(nullable = false)
     private Integer quantidade;
-
-    @Column(nullable = false, length = 30)
-    private String status;
 
     @Column(length = 500)
     private String justificativa;
@@ -48,7 +42,4 @@ public class Ocorrencia {
 
     @Column(name = "criado_em", nullable = false)
     private OffsetDateTime criadoEm;
-
-    @Column(name = "resolvido_em")
-    private OffsetDateTime resolvidoEm;
 }

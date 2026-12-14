@@ -1,8 +1,7 @@
 package com.easyinventory.auth.application.usecase;
 
-import com.easyinventory.auth.api.dto.LoginRequest;
-import com.easyinventory.auth.api.dto.LoginResponse;
-import com.easyinventory.auth.application.mapper.UsuarioMapper;
+import com.easyinventory.auth.application.command.AutenticarUsuarioCommand;
+import com.easyinventory.auth.application.result.ResultadoAutenticacao;
 import com.easyinventory.auth.application.validator.ValidatorAuth;
 import com.easyinventory.auth.domain.exception.CredenciaisInvalidasException;
 import com.easyinventory.auth.domain.model.PerfilUsuario;
@@ -40,46 +39,56 @@ class AutenticarUsuarioUseCaseTest {
         passwordEncoder = new BCryptPasswordEncoder();
         ValidatorAuth validatorAuth = new ValidatorAuth(passwordEncoder);
         JwtService jwtService = new JwtService("test-secret-key-with-at-least-256-bits-for-hmac-sha256-signing", 3600000L);
-        UsuarioMapper mapper = new UsuarioMapper();
-        useCase = new AutenticarUsuarioUseCase(usuarioRepository, validatorAuth, jwtService, mapper);
+        useCase = new AutenticarUsuarioUseCase(usuarioRepository, validatorAuth, jwtService);
     }
 
     @Test
     void deveAutenticarUsuarioAtivoComSenhaCorreta() {
         Usuario usuario = new Usuario(
                 UUID.randomUUID(),
+                UUID.randomUUID(),
+                null,
                 "Admin",
                 "admin@empresa.com",
                 passwordEncoder.encode("Senha@123"),
                 PerfilUsuario.ADMIN,
                 "ATIVO",
-                OffsetDateTime.now()
+                OffsetDateTime.now(),
+                null,
+                null,
+                null
         );
         when(usuarioRepository.findByEmailIgnoreCase("admin@empresa.com")).thenReturn(Optional.of(usuario));
 
-        LoginResponse response = useCase.executar(new LoginRequest("admin@empresa.com", "Senha@123"));
+        ResultadoAutenticacao resultado = useCase.executar(
+                new AutenticarUsuarioCommand("admin@empresa.com", "Senha@123")
+        );
 
-        assertNotNull(response.getToken());
-        assertEquals("Bearer", response.getTipo());
-        assertEquals("ADMIN", response.getUsuario().getPerfil());
+        assertNotNull(resultado.getToken());
+        assertEquals("ADMIN", resultado.getUsuario().getPerfil().name());
     }
 
     @Test
     void deveLancarExcecaoQuandoSenhaForInvalida() {
         Usuario usuario = new Usuario(
                 UUID.randomUUID(),
+                UUID.randomUUID(),
+                null,
                 "Operador",
                 "op@empresa.com",
                 passwordEncoder.encode("Senha@123"),
                 PerfilUsuario.OPERADOR,
                 "ATIVO",
-                OffsetDateTime.now()
+                OffsetDateTime.now(),
+                null,
+                null,
+                null
         );
         when(usuarioRepository.findByEmailIgnoreCase("op@empresa.com")).thenReturn(Optional.of(usuario));
 
         assertThrows(
                 CredenciaisInvalidasException.class,
-                () -> useCase.executar(new LoginRequest("op@empresa.com", "Errada"))
+                () -> useCase.executar(new AutenticarUsuarioCommand("op@empresa.com", "Errada"))
         );
     }
 }

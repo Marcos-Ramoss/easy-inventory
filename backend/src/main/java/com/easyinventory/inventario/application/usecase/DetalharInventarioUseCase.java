@@ -1,11 +1,10 @@
 package com.easyinventory.inventario.application.usecase;
 
-import com.easyinventory.inventario.api.dto.InventarioDetalheResponse;
-import com.easyinventory.inventario.application.mapper.InventarioMapper;
+import com.easyinventory.inventario.application.result.InventarioDetalheResult;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
 import com.easyinventory.inventario.domain.model.Inventario;
-import com.easyinventory.inventario.domain.model.InventarioItem;
-import com.easyinventory.inventario.infrastructure.repository.InventarioItemRepository;
+import com.easyinventory.inventario.domain.model.ItemInventario;
+import com.easyinventory.inventario.infrastructure.repository.ItemInventarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,23 +15,20 @@ import java.util.UUID;
 public class DetalharInventarioUseCase {
 
     private final ValidatorInventario validatorInventario;
-    private final InventarioItemRepository inventarioItemRepository;
-    private final InventarioMapper inventarioMapper;
+    private final ItemInventarioRepository itemInventarioRepository;
 
     public DetalharInventarioUseCase(
             ValidatorInventario validatorInventario,
-            InventarioItemRepository inventarioItemRepository,
-            InventarioMapper inventarioMapper
+            ItemInventarioRepository itemInventarioRepository
     ) {
         this.validatorInventario = validatorInventario;
-        this.inventarioItemRepository = inventarioItemRepository;
-        this.inventarioMapper = inventarioMapper;
+        this.itemInventarioRepository = itemInventarioRepository;
     }
 
     @Transactional(readOnly = true)
-    public InventarioDetalheResponse executar(UUID inventarioId, UUID usuarioId) {
+    public InventarioDetalheResult executar(UUID inventarioId, UUID usuarioId) {
         Inventario inventario = validatorInventario.validarAcessoInventario(inventarioId, usuarioId);
-        List<InventarioItem> itens = inventarioItemRepository.findByInventarioIdOrderByDescricaoSnapshotAsc(inventarioId);
-        return inventarioMapper.toDetalheResponse(inventario, itens);
+        List<ItemInventario> itens = itemInventarioRepository.findByInventarioIdOrderByLinhaAsc(inventarioId);
+        return new InventarioDetalheResult(inventario, itens);
     }
 }

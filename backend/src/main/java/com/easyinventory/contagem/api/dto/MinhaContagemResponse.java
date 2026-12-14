@@ -10,12 +10,12 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class MinhaContagemResponse {
-    private UUID contagemId;
-    private UUID atribuicaoId;
+    private UUID rodadaId;
     private UUID inventarioId;
     private String inventarioDescricao;
-    private short numeroEtapa;
-    private String statusContagem;
+    private short numeroContagem;
+    private boolean rodadaFechada;
+    private boolean minhaContagemFinalizada;
     private long totalItens;
     private long itensContados;
 }

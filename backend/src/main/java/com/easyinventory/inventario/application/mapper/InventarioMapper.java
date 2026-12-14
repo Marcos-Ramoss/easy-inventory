@@ -1,49 +1,109 @@
 package com.easyinventory.inventario.application.mapper;
 
+import com.easyinventory.inventario.api.dto.CriarInventarioRequest;
+import com.easyinventory.inventario.api.dto.DivergenciaItemResponse;
 import com.easyinventory.inventario.api.dto.InventarioDetalheResponse;
 import com.easyinventory.inventario.api.dto.InventarioItemResponse;
 import com.easyinventory.inventario.api.dto.InventarioResponse;
+import com.easyinventory.inventario.api.dto.ResolverExcecaoRequest;
+import com.easyinventory.inventario.application.command.CriarInventarioCommand;
+import com.easyinventory.inventario.application.command.ResolverExcecaoCommand;
+import com.easyinventory.inventario.application.result.DivergenciaItemResult;
+import com.easyinventory.inventario.application.result.InventarioComTotalResult;
+import com.easyinventory.inventario.application.result.InventarioDetalheResult;
 import com.easyinventory.inventario.domain.model.Inventario;
-import com.easyinventory.inventario.domain.model.InventarioItem;
+import com.easyinventory.inventario.domain.model.ItemInventario;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.UUID;
 
 @Component
 public class InventarioMapper {
 
-    public InventarioResponse toResponse(Inventario inventario, long totalItens) {
-        return new InventarioResponse(
-                inventario.getId(),
-                inventario.getEmpresaId(),
-                inventario.getEstoqueId(),
-                inventario.getDescricao(),
-                inventario.getDataReferencia(),
-                inventario.getStatus().name(),
-                totalItens,
-                inventario.getCriadoEm(),
-                inventario.getPublicadoEm()
+    public CriarInventarioCommand toCommand(CriarInventarioRequest request, UUID usuarioId) {
+        return new CriarInventarioCommand(
+                request.getClienteId(),
+                request.getDescricao().trim(),
+                request.getData(),
+                usuarioId
         );
     }
 
-    public InventarioItemResponse toItemResponse(InventarioItem item) {
+    public ResolverExcecaoCommand toCommand(
+            UUID inventarioId,
+            UUID itemId,
+            ResolverExcecaoRequest request,
+            UUID supervisorId
+    ) {
+        return new ResolverExcecaoCommand(
+                inventarioId,
+                itemId,
+                request.getQuantidadeValidada(),
+                request.getJustificativa().trim(),
+                supervisorId
+        );
+    }
+
+    public InventarioResponse toResponse(InventarioComTotalResult result) {
+        return toResponse(result.getInventario(), result.getTotalItens());
+    }
+
+    public InventarioResponse toResponse(Inventario inventario, long totalItens) {
+        return new InventarioResponse(
+                inventario.getId(),
+                inventario.getClienteId(),
+                inventario.getDescricao(),
+                inventario.getData(),
+                inventario.getStatus().name(),
+                totalItens,
+                inventario.getCriadoEm(),
+                inventario.getLiberadoEm(),
+                inventario.getFinalizadoEm()
+        );
+    }
+
+    public InventarioItemResponse toItemResponse(ItemInventario item) {
         return new InventarioItemResponse(
                 item.getId(),
-                item.getProdutoId(),
-                item.getLocalId(),
-                item.getDescricaoSnapshot(),
-                item.getQuantidadeOriginal(),
+                item.getCodigo(),
+                item.getSku(),
+                item.getNome(),
+                item.getQuantidadeSistema(),
+                item.getUnidadeMedida(),
+                item.getEndereco(),
+                item.getLinha(),
                 item.getQuantidadeValidada(),
-                item.getEtapaAtual(),
-                item.getEtapaValidacao(),
+                item.getRodadaValidacao(),
                 item.getStatus().name()
         );
     }
 
-    public InventarioDetalheResponse toDetalheResponse(Inventario inventario, List<InventarioItem> itens) {
-        List<InventarioItemResponse> itensResponse = itens.stream()
+    public InventarioDetalheResponse toDetalheResponse(InventarioDetalheResult result) {
+        List<InventarioItemResponse> itensResponse = result.getItens().stream()
                 .map(this::toItemResponse)
                 .toList();
-        return new InventarioDetalheResponse(toResponse(inventario, itens.size()), itensResponse);
+        return new InventarioDetalheResponse(
+                toResponse(result.getInventario(), result.getItens().size()),
+                itensResponse
+        );
+    }
+
+    public DivergenciaItemResponse toDivergenciaResponse(DivergenciaItemResult result) {
+        ItemInventario item = result.getItem();
+        return new DivergenciaItemResponse(
+                item.getId(),
+                item.getCodigo(),
+                item.getNome(),
+                item.getEndereco(),
+                item.getQuantidadeSistema(),
+                result.getRodada1(),
+                result.getRodada2(),
+                result.getRodada3(),
+                item.getQuantidadeValidada(),
+                result.getDiferenca(),
+                item.getRodadaValidacao(),
+                item.getStatus().name()
+        );
     }
 }

@@ -1,8 +1,10 @@
 package com.easyinventory.relatorio.infrastructure.excel;
 
-import com.easyinventory.inventario.api.dto.DivergenciaItemResponse;
+import com.easyinventory.inventario.application.result.DivergenciaItemResult;
 import com.easyinventory.inventario.domain.model.Inventario;
+import com.easyinventory.inventario.domain.model.ItemInventario;
 import com.easyinventory.inventario.domain.model.StatusInventario;
+import com.easyinventory.inventario.domain.model.StatusInventarioItem;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 
@@ -22,13 +24,15 @@ class GeradorRelatorioExcelTest {
     void deveGerarXlsxComTresAbasEsperadas() throws Exception {
         Inventario inv = new Inventario(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                "INV-0001", LocalDate.now(), StatusInventario.ENCERRADO,
-                UUID.randomUUID(), OffsetDateTime.now()
+                "INV-0001", LocalDate.now(), StatusInventario.FINALIZADO, OffsetDateTime.now()
         );
-        List<DivergenciaItemResponse> itens = List.of(
-                new DivergenciaItemResponse(
-                        UUID.randomUUID(), "Camiseta", 15, 10, 10, null, 10, -5, (short) 2, (short) 2, "VALIDADO"
-                )
+        ItemInventario item = new ItemInventario(
+                UUID.randomUUID(), inv.getId(), "789001", "SKU-1", "Camiseta",
+                15, "UN", "A-01", 2, StatusInventarioItem.EM_CONTAGEM
+        );
+        item.validarNaRodada(10, (short) 2);
+        List<DivergenciaItemResult> itens = List.of(
+                new DivergenciaItemResult(item, 10, 10, null, -5)
         );
 
         byte[] bytes = gerador.gerar(inv, itens);
@@ -37,7 +41,7 @@ class GeradorRelatorioExcelTest {
             assertEquals(3, wb.getNumberOfSheets());
             assertEquals("Resumo", wb.getSheetName(0));
             assertEquals("Resultado", wb.getSheetName(1));
-            assertEquals("Histórico de Contagens", wb.getSheetName(2));
+            assertEquals("Histórico de Rodadas", wb.getSheetName(2));
         }
     }
 }

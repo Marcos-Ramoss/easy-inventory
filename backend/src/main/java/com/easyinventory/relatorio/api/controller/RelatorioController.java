@@ -1,6 +1,7 @@
 package com.easyinventory.relatorio.api.controller;
 
 import com.easyinventory.relatorio.api.dto.DashboardResumoResponse;
+import com.easyinventory.relatorio.application.mapper.RelatorioMapper;
 import com.easyinventory.relatorio.application.usecase.ExportarRelatorioInventarioUseCase;
 import com.easyinventory.relatorio.application.usecase.ObterDashboardResumoUseCase;
 import org.springframework.http.HttpHeaders;
@@ -24,23 +25,27 @@ public class RelatorioController {
 
     private final ObterDashboardResumoUseCase obterDashboardResumoUseCase;
     private final ExportarRelatorioInventarioUseCase exportarRelatorioInventarioUseCase;
+    private final RelatorioMapper relatorioMapper;
 
     public RelatorioController(
             ObterDashboardResumoUseCase obterDashboardResumoUseCase,
-            ExportarRelatorioInventarioUseCase exportarRelatorioInventarioUseCase
+            ExportarRelatorioInventarioUseCase exportarRelatorioInventarioUseCase,
+            RelatorioMapper relatorioMapper
     ) {
         this.obterDashboardResumoUseCase = obterDashboardResumoUseCase;
         this.exportarRelatorioInventarioUseCase = exportarRelatorioInventarioUseCase;
+        this.relatorioMapper = relatorioMapper;
     }
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
     public ResponseEntity<DashboardResumoResponse> dashboard(
-            @RequestParam UUID empresaId,
+            @RequestParam UUID clienteId,
             Authentication authentication
     ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(obterDashboardResumoUseCase.executar(empresaId, usuarioId));
+        var resultado = obterDashboardResumoUseCase.executar(clienteId, usuarioId);
+        return ResponseEntity.ok(relatorioMapper.toResponse(resultado));
     }
 
     @GetMapping("/inventarios/{inventarioId}/relatorios/resultado.xlsx")

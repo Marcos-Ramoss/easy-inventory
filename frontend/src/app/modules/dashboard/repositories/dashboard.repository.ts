@@ -9,7 +9,7 @@ export class DashboardRepository {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/dashboard`;
 
-  obterResumo(empresaId: string): Observable<DashboardResumoDto> {
-    return this.http.get<DashboardResumoDto>(this.baseUrl, { params: { empresaId } });
+  obterResumo(clienteId: string): Observable<DashboardResumoDto> {
+    return this.http.get<DashboardResumoDto>(this.baseUrl, { params: { clienteId } });
   }
 }

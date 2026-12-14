@@ -6,12 +6,13 @@ import com.easyinventory.inventario.api.dto.InventarioDetalheResponse;
 import com.easyinventory.inventario.api.dto.InventarioItemResponse;
 import com.easyinventory.inventario.api.dto.InventarioResponse;
 import com.easyinventory.inventario.api.dto.ResolverExcecaoRequest;
+import com.easyinventory.inventario.application.mapper.InventarioMapper;
 import com.easyinventory.inventario.application.usecase.CriarInventarioUseCase;
 import com.easyinventory.inventario.application.usecase.DetalharInventarioUseCase;
-import com.easyinventory.inventario.application.usecase.EncerrarInventarioUseCase;
+import com.easyinventory.inventario.application.usecase.FinalizarInventarioUseCase;
+import com.easyinventory.inventario.application.usecase.LiberarInventarioUseCase;
 import com.easyinventory.inventario.application.usecase.ListarDivergenciasUseCase;
 import com.easyinventory.inventario.application.usecase.ListarInventariosUseCase;
-import com.easyinventory.inventario.application.usecase.PublicarInventarioUseCase;
 import com.easyinventory.inventario.application.usecase.ResolverExcecaoItemUseCase;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -36,27 +37,30 @@ public class InventarioController {
     private final CriarInventarioUseCase criarInventarioUseCase;
     private final ListarInventariosUseCase listarInventariosUseCase;
     private final DetalharInventarioUseCase detalharInventarioUseCase;
-    private final PublicarInventarioUseCase publicarInventarioUseCase;
+    private final LiberarInventarioUseCase liberarInventarioUseCase;
     private final ListarDivergenciasUseCase listarDivergenciasUseCase;
     private final ResolverExcecaoItemUseCase resolverExcecaoItemUseCase;
-    private final EncerrarInventarioUseCase encerrarInventarioUseCase;
+    private final FinalizarInventarioUseCase finalizarInventarioUseCase;
+    private final InventarioMapper inventarioMapper;
 
     public InventarioController(
             CriarInventarioUseCase criarInventarioUseCase,
             ListarInventariosUseCase listarInventariosUseCase,
             DetalharInventarioUseCase detalharInventarioUseCase,
-            PublicarInventarioUseCase publicarInventarioUseCase,
+            LiberarInventarioUseCase liberarInventarioUseCase,
             ListarDivergenciasUseCase listarDivergenciasUseCase,
             ResolverExcecaoItemUseCase resolverExcecaoItemUseCase,
-            EncerrarInventarioUseCase encerrarInventarioUseCase
+            FinalizarInventarioUseCase finalizarInventarioUseCase,
+            InventarioMapper inventarioMapper
     ) {
         this.criarInventarioUseCase = criarInventarioUseCase;
         this.listarInventariosUseCase = listarInventariosUseCase;
         this.detalharInventarioUseCase = detalharInventarioUseCase;
-        this.publicarInventarioUseCase = publicarInventarioUseCase;
+        this.liberarInventarioUseCase = liberarInventarioUseCase;
         this.listarDivergenciasUseCase = listarDivergenciasUseCase;
         this.resolverExcecaoItemUseCase = resolverExcecaoItemUseCase;
-        this.encerrarInventarioUseCase = encerrarInventarioUseCase;
+        this.finalizarInventarioUseCase = finalizarInventarioUseCase;
+        this.inventarioMapper = inventarioMapper;
     }
 
     @PostMapping
@@ -66,17 +70,21 @@ public class InventarioController {
             Authentication authentication
     ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.status(HttpStatus.CREATED).body(criarInventarioUseCase.executar(request, usuarioId));
+        var resultado = criarInventarioUseCase.executar(inventarioMapper.toCommand(request, usuarioId));
+        return ResponseEntity.status(HttpStatus.CREATED).body(inventarioMapper.toResponse(resultado));
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
     public ResponseEntity<List<InventarioResponse>> listar(
-            @RequestParam UUID empresaId,
+            @RequestParam UUID clienteId,
             Authentication authentication
     ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(listarInventariosUseCase.executar(empresaId, usuarioId));
+        List<InventarioResponse> responses = listarInventariosUseCase.executar(clienteId, usuarioId).stream()
+                .map(inventarioMapper::toResponse)
+                .toList();
+        return ResponseEntity.ok(responses);
     }
 
     @GetMapping("/{id}")
@@ -86,17 +94,19 @@ public class InventarioController {
             Authentication authentication
     ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(detalharInventarioUseCase.executar(id, usuarioId));
+        var resultado = detalharInventarioUseCase.executar(id, usuarioId);
+        return ResponseEntity.ok(inventarioMapper.toDetalheResponse(resultado));
     }
 
-    @PostMapping("/{id}/publicar")
+    @PostMapping("/{id}/liberar")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
-    public ResponseEntity<InventarioResponse> publicar(
+    public ResponseEntity<InventarioResponse> liberar(
             @PathVariable UUID id,
             Authentication authentication
     ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(publicarInventarioUseCase.executar(id, usuarioId));
+        var resultado = liberarInventarioUseCase.executar(id, usuarioId);
+        return ResponseEntity.ok(inventarioMapper.toResponse(resultado));
     }
 
     @GetMapping("/{id}/divergencias")
@@ -106,7 +116,10 @@ public class InventarioController {
             Authentication authentication
     ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(listarDivergenciasUseCase.executar(id, usuarioId));
+        List<DivergenciaItemResponse> responses = listarDivergenciasUseCase.executar(id, usuarioId).stream()
+                .map(inventarioMapper::toDivergenciaResponse)
+                .toList();
+        return ResponseEntity.ok(responses);
     }
 
     @PostMapping("/{id}/itens/{itemId}/resolver-excecao")
@@ -118,16 +131,19 @@ public class InventarioController {
             Authentication authentication
     ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(resolverExcecaoItemUseCase.executar(id, itemId, request, usuarioId));
+        var item = resolverExcecaoItemUseCase.executar(
+                inventarioMapper.toCommand(id, itemId, request, usuarioId));
+        return ResponseEntity.ok(inventarioMapper.toItemResponse(item));
     }
 
-    @PostMapping("/{id}/encerrar")
+    @PostMapping("/{id}/finalizar")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
-    public ResponseEntity<InventarioResponse> encerrar(
+    public ResponseEntity<InventarioResponse> finalizar(
             @PathVariable UUID id,
             Authentication authentication
     ) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(encerrarInventarioUseCase.executar(id, usuarioId));
+        var resultado = finalizarInventarioUseCase.executar(id, usuarioId);
+        return ResponseEntity.ok(inventarioMapper.toResponse(resultado));
     }
 }

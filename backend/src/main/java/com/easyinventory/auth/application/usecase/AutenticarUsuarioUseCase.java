@@ -1,8 +1,7 @@
 package com.easyinventory.auth.application.usecase;
 
-import com.easyinventory.auth.api.dto.LoginRequest;
-import com.easyinventory.auth.api.dto.LoginResponse;
-import com.easyinventory.auth.application.mapper.UsuarioMapper;
+import com.easyinventory.auth.application.command.AutenticarUsuarioCommand;
+import com.easyinventory.auth.application.result.ResultadoAutenticacao;
 import com.easyinventory.auth.application.validator.ValidatorAuth;
 import com.easyinventory.auth.domain.exception.CredenciaisInvalidasException;
 import com.easyinventory.auth.domain.model.Usuario;
@@ -17,27 +16,24 @@ public class AutenticarUsuarioUseCase {
     private final UsuarioRepository usuarioRepository;
     private final ValidatorAuth validatorAuth;
     private final JwtService jwtService;
-    private final UsuarioMapper usuarioMapper;
 
     public AutenticarUsuarioUseCase(
             UsuarioRepository usuarioRepository,
             ValidatorAuth validatorAuth,
-            JwtService jwtService,
-            UsuarioMapper usuarioMapper
+            JwtService jwtService
     ) {
         this.usuarioRepository = usuarioRepository;
         this.validatorAuth = validatorAuth;
         this.jwtService = jwtService;
-        this.usuarioMapper = usuarioMapper;
     }
 
     @Transactional(readOnly = true)
-    public LoginResponse executar(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(request.getEmail().trim())
+    public ResultadoAutenticacao executar(AutenticarUsuarioCommand command) {
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(command.getEmail().trim())
                 .orElseThrow(() -> new CredenciaisInvalidasException("E-mail ou senha inválidos."));
 
-        validatorAuth.validarAutenticacao(usuario, request.getSenha());
+        validatorAuth.validarAutenticacao(usuario, command.getSenha());
         String token = jwtService.gerarToken(usuario);
-        return usuarioMapper.toLoginResponse(usuario, token, jwtService.getExpirationMs());
+        return new ResultadoAutenticacao(usuario, token, jwtService.getExpirationMs());
     }
 }

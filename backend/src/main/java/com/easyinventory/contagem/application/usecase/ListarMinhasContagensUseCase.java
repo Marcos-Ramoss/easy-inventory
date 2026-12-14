@@ -1,12 +1,11 @@
 package com.easyinventory.contagem.application.usecase;
 
-import com.easyinventory.contagem.api.dto.MinhaContagemResponse;
-import com.easyinventory.contagem.application.mapper.ContagemMapper;
-import com.easyinventory.contagem.domain.model.Atribuicao;
-import com.easyinventory.contagem.domain.model.Contagem;
-import com.easyinventory.contagem.infrastructure.repository.AtribuicaoRepository;
-import com.easyinventory.contagem.infrastructure.repository.ContagemItemRepository;
+import com.easyinventory.contagem.application.result.MinhaContagemResult;
+import com.easyinventory.contagem.domain.model.ContagemOperador;
+import com.easyinventory.contagem.domain.model.ContagemRodada;
+import com.easyinventory.contagem.infrastructure.repository.ContagemOperadorRepository;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
+import com.easyinventory.contagem.infrastructure.repository.ContagemRodadaRepository;
 import com.easyinventory.inventario.domain.model.Inventario;
 import com.easyinventory.inventario.infrastructure.repository.InventarioRepository;
 import org.springframework.stereotype.Service;
@@ -18,38 +17,35 @@ import java.util.UUID;
 @Service
 public class ListarMinhasContagensUseCase {
 
-    private final AtribuicaoRepository atribuicaoRepository;
+    private final ContagemOperadorRepository contagemOperadorRepository;
+    private final ContagemRodadaRepository contagemRodadaRepository;
     private final ContagemRepository contagemRepository;
-    private final ContagemItemRepository contagemItemRepository;
     private final InventarioRepository inventarioRepository;
-    private final ContagemMapper contagemMapper;
 
     public ListarMinhasContagensUseCase(
-            AtribuicaoRepository atribuicaoRepository,
+            ContagemOperadorRepository contagemOperadorRepository,
+            ContagemRodadaRepository contagemRodadaRepository,
             ContagemRepository contagemRepository,
-            ContagemItemRepository contagemItemRepository,
-            InventarioRepository inventarioRepository,
-            ContagemMapper contagemMapper
+            InventarioRepository inventarioRepository
     ) {
-        this.atribuicaoRepository = atribuicaoRepository;
+        this.contagemOperadorRepository = contagemOperadorRepository;
+        this.contagemRodadaRepository = contagemRodadaRepository;
         this.contagemRepository = contagemRepository;
-        this.contagemItemRepository = contagemItemRepository;
         this.inventarioRepository = inventarioRepository;
-        this.contagemMapper = contagemMapper;
     }
 
     @Transactional(readOnly = true)
-    public List<MinhaContagemResponse> executar(UUID usuarioId) {
-        return atribuicaoRepository.findByUsuarioId(usuarioId).stream()
-                .map(this::montarResumo)
+    public List<MinhaContagemResult> executar(UUID usuarioId) {
+        return contagemOperadorRepository.findByUsuarioId(usuarioId).stream()
+                .map(op -> montarResumo(op, usuarioId))
                 .toList();
     }
 
-    private MinhaContagemResponse montarResumo(Atribuicao atribuicao) {
-        Contagem contagem = contagemRepository.findById(atribuicao.getContagemId()).orElseThrow();
-        Inventario inventario = inventarioRepository.findById(contagem.getInventarioId()).orElseThrow();
-        long total = contagemItemRepository.countByAtribuicaoId(atribuicao.getId());
-        long contados = contagemItemRepository.countByAtribuicaoIdAndQuantidadeContadaIsNotNull(atribuicao.getId());
-        return contagemMapper.toMinhaContagemResponse(contagem, atribuicao, inventario, total, contados);
+    private MinhaContagemResult montarResumo(ContagemOperador operador, UUID usuarioId) {
+        ContagemRodada rodada = contagemRodadaRepository.findById(operador.getRodadaId()).orElseThrow();
+        Inventario inventario = inventarioRepository.findById(rodada.getInventarioId()).orElseThrow();
+        long total = contagemRepository.countByRodadaIdAndUsuarioId(rodada.getId(), usuarioId);
+        long contados = contagemRepository.countByRodadaIdAndUsuarioIdAndQuantidadeIsNotNull(rodada.getId(), usuarioId);
+        return new MinhaContagemResult(rodada, operador, inventario, total, contados);
     }
 }

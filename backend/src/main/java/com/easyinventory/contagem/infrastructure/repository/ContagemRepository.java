@@ -8,6 +8,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ContagemRepository extends JpaRepository<Contagem, UUID> {
-    List<Contagem> findByInventarioIdOrderByNumeroEtapaAsc(UUID inventarioId);
-    Optional<Contagem> findByInventarioIdAndNumeroEtapa(UUID inventarioId, Short numeroEtapa);
+    List<Contagem> findByInventarioId(UUID inventarioId);
+    List<Contagem> findByRodadaId(UUID rodadaId);
+    List<Contagem> findByRodadaIdAndUsuarioId(UUID rodadaId, UUID usuarioId);
+    Optional<Contagem> findByIdAndRodadaId(UUID id, UUID rodadaId);
+    long countByRodadaIdAndUsuarioId(UUID rodadaId, UUID usuarioId);
+    long countByRodadaIdAndUsuarioIdAndQuantidadeIsNotNull(UUID rodadaId, UUID usuarioId);
 }

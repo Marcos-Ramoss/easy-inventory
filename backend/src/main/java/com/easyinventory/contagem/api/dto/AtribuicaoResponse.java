@@ -10,10 +10,8 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AtribuicaoResponse {
-    private UUID id;
-    private UUID contagemId;
+    private UUID operadorRodadaId;
+    private UUID rodadaId;
     private UUID usuarioId;
-    private UUID localId;
-    private String status;
     private int totalItensAtribuidos;
 }

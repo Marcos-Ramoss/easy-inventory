@@ -4,7 +4,7 @@
       <p-button icon="pi pi-arrow-left" [text]="true" routerLink="/inventarios" />
       <div>
         <h2 class="m-0 text-2xl font-bold text-900">{{ detalhe()?.resumo?.descricao ?? 'Inventário' }}</h2>
-        <span class="text-sm text-600">Importação, distribuição, reconciliação e fechamento</span>
+        <span class="text-sm text-600">Importação, distribuição, rodadas e finalização</span>
       </div>
     </div>
 
@@ -12,17 +12,17 @@
       <div class="flex align-items-center gap-2 flex-wrap">
         <p-tag
           [value]="det.resumo.status"
-          [severity]="det.resumo.status === 'ENCERRADO' || det.resumo.status === 'PUBLICADO' ? 'success' : 'info'" />
-        @if (det.resumo.status === 'RASCUNHO') {
+          [severity]="det.resumo.status === 'FINALIZADO' ? 'success' : (det.resumo.status === 'EM_CONTAGEM' ? 'warning' : 'info')" />
+        @if (det.resumo.status === 'ABERTO') {
           <p-button
-            label="Publicar inventário"
-            icon="pi pi-lock"
+            label="Liberar para contagem"
+            icon="pi pi-play"
             severity="success"
-            [loading]="publicando()"
-            [disabled]="det.itens.length === 0 || publicando()"
-            (onClick)="publicar()" />
+            [loading]="liberando()"
+            [disabled]="det.itens.length === 0 || liberando()"
+            (onClick)="liberar()" />
         }
-        @if (det.resumo.status !== 'RASCUNHO') {
+        @if (det.resumo.status !== 'ABERTO') {
           <p-button
             label="Exportar Excel"
             icon="pi pi-file-excel"
@@ -31,13 +31,13 @@
             [loading]="exportando()"
             (onClick)="exportarExcel()" />
         }
-        @if (podeEncerrar()) {
+        @if (podeFinalizar()) {
           <p-button
-            label="Encerrar inventário"
+            label="Finalizar inventário"
             icon="pi pi-check-circle"
             severity="success"
-            [loading]="encerrando()"
-            (onClick)="encerrar()" />
+            [loading]="finalizandoInventario()"
+            (onClick)="finalizarInventario()" />
         }
       </div>
     }
@@ -50,12 +50,12 @@
     <p-message severity="error" [text]="erro()!" styleClass="w-full" />
   }
 
-  @if (detalhe()?.resumo?.status === 'RASCUNHO') {
+  @if (detalhe()?.resumo?.status === 'ABERTO') {
     <p-card header="Importar planilha (.xlsx, .xls ou .csv)">
       <div class="flex flex-column gap-3">
         <p class="text-sm text-600 m-0">
-          Colunas esperadas: <strong>Código de barras</strong>, <strong>SKU</strong> (opcional),
-          <strong>Produto</strong>, <strong>Quantidade esperada</strong>, <strong>Local</strong> (opcional).
+          Colunas esperadas: <strong>Código</strong>, <strong>SKU</strong> (opcional),
+          <strong>Nome</strong>, <strong>Quantidade</strong>, <strong>Unidade</strong> (opcional), <strong>Endereço</strong> (opcional).
         </p>
 
         <div class="flex align-items-center gap-3 flex-wrap">
@@ -92,20 +92,20 @@
             <ng-template pTemplate="header">
               <tr>
                 <th>Linha</th>
-                <th>Código de barras</th>
-                <th>Produto</th>
-                <th>Local</th>
-                <th>Qtd. Esperada</th>
+                <th>Código</th>
+                <th>Nome</th>
+                <th>Endereço</th>
+                <th>Qtd. Sistema</th>
                 <th>Validação</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-linha>
               <tr>
-                <td>{{ linha.numeroLinha }}</td>
-                <td>{{ linha.codigoBarras }}</td>
-                <td>{{ linha.produto }}</td>
-                <td>{{ linha.local || '—' }}</td>
-                <td>{{ linha.quantidadeEsperada ?? '—' }}</td>
+                <td>{{ linha.linha }}</td>
+                <td>{{ linha.codigo }}</td>
+                <td>{{ linha.nome }}</td>
+                <td>{{ linha.endereco || '—' }}</td>
+                <td>{{ linha.quantidadeSistema ?? '—' }}</td>
                 <td>
                   @if (linha.valida) {
                     <p-tag value="Válida" severity="success" />
@@ -121,22 +121,22 @@
     </p-card>
   }
 
-  @if (detalhe()?.resumo?.status !== 'RASCUNHO') {
-    <p-card header="Etapas de Contagem">
-      @if (etapasContagem().length === 0) {
-        <p class="text-sm text-600 m-0">Nenhuma etapa de contagem aberta para este inventário.</p>
+  @if (detalhe()?.resumo?.status !== 'ABERTO') {
+    <p-card header="Rodadas de Contagem">
+      @if (rodadas().length === 0) {
+        <p class="text-sm text-600 m-0">Nenhuma rodada de contagem aberta para este inventário.</p>
       } @else {
         <div class="flex flex-column gap-3">
-          @for (etapa of etapasContagem(); track etapa.contagemId) {
+          @for (rodada of rodadas(); track rodada.rodadaId) {
             <div class="flex justify-content-between align-items-center flex-wrap gap-3 p-3 surface-100 border-round">
               <div class="flex align-items-center gap-2 flex-wrap">
-                <span class="font-bold text-900">{{ etapa.numeroEtapa }}ª Contagem</span>
-                <p-tag [value]="etapa.status" [severity]="etapa.status === 'ENCERRADA' ? 'success' : 'info'" />
-                <p-tag [value]="'Atribuídos: ' + etapa.itensAtribuidos + '/' + etapa.totalItens" severity="warning" />
-                <p-tag [value]="'Contados: ' + etapa.itensContados + '/' + etapa.totalItens" severity="success" />
+                <span class="font-bold text-900">{{ rodada.numeroContagem }}ª Rodada</span>
+                <p-tag [value]="rodada.fechada ? 'FECHADA' : 'ABERTA'" [severity]="rodada.fechada ? 'success' : 'info'" />
+                <p-tag [value]="'Atribuídos: ' + rodada.itensAtribuidos + '/' + rodada.totalItens" severity="warning" />
+                <p-tag [value]="'Contados: ' + rodada.itensContados + '/' + rodada.totalItens" severity="success" />
               </div>
 
-              @if (etapa.status !== 'ENCERRADA') {
+              @if (!rodada.fechada) {
                 <div class="flex align-items-center gap-2 flex-wrap">
                   <p-multiSelect
                     [options]="operadores()"
@@ -147,18 +147,18 @@
                     display="chip"
                     [style]="{ minWidth: '15rem' }" />
                   <p-button
-                    label="Distribuir itens"
+                    [label]="labelDistribuir(rodada)"
                     icon="pi pi-users"
                     [loading]="atribuindo()"
-                    [disabled]="operadoresSelecionadosIds.length === 0 || atribuindo() || etapa.itensAtribuidos >= etapa.totalItens"
-                    (onClick)="atribuirEtapa(etapa.contagemId)" />
+                    [disabled]="operadoresSelecionadosIds.length === 0 || atribuindo() || rodada.itensAtribuidos >= rodada.totalItens"
+                    (onClick)="atribuirRodada(rodada.rodadaId)" />
                   <p-button
-                    label="Finalizar etapa"
+                    label="Fechar rodada"
                     icon="pi pi-flag-fill"
                     severity="warning"
-                    [loading]="finalizando()"
-                    [disabled]="finalizando() || etapa.itensContados < etapa.totalItens || etapa.totalItens === 0"
-                    (onClick)="finalizarEtapa(etapa.contagemId)" />
+                    [loading]="fechandoRodada()"
+                    [disabled]="fechandoRodada() || rodada.itensContados < rodada.totalItens || rodada.totalItens === 0"
+                    (onClick)="fecharRodada(rodada.rodadaId)" />
                 </div>
               }
             </div>
@@ -171,11 +171,12 @@
       <p-table [value]="divergencias()" [tableStyle]="{ 'min-width': '50rem' }" styleClass="p-datatable-sm">
         <ng-template pTemplate="header">
           <tr>
-            <th>Produto</th>
-            <th>Esperado</th>
-            <th>C1</th>
-            <th>C2</th>
-            <th>C3</th>
+            <th>Nome</th>
+            <th>Endereço</th>
+            <th>Sistema</th>
+            <th>1ª</th>
+            <th>2ª</th>
+            <th>3ª</th>
             <th>Validado</th>
             <th>Diferença</th>
             <th>Status</th>
@@ -184,8 +185,9 @@
         </ng-template>
         <ng-template pTemplate="body" let-item>
           <tr>
-            <td class="font-medium">{{ item.descricao }}</td>
-            <td>{{ item.quantidadeOriginal }}</td>
+            <td class="font-medium">{{ item.nome }}</td>
+            <td>{{ item.endereco || '—' }}</td>
+            <td>{{ item.quantidadeSistema }}</td>
             <td>{{ item.contagem1 ?? '—' }}</td>
             <td>{{ item.contagem2 ?? '—' }}</td>
             <td>{{ item.contagem3 ?? '—' }}</td>
@@ -214,27 +216,31 @@
     </p-card>
   }
 
-  <p-card [header]="'Itens congelados / importados (' + (detalhe()?.itens?.length ?? 0) + ')'">
+  <p-card [header]="'Itens do inventário (' + (detalhe()?.itens?.length ?? 0) + ')'">
     <p-table [value]="detalhe()?.itens ?? []" [paginator]="true" [rows]="15" styleClass="p-datatable-sm">
       <ng-template pTemplate="header">
         <tr>
-          <th>Produto</th>
-          <th>Qtd. Esperada</th>
-          <th>Etapa Atual</th>
+          <th>Linha</th>
+          <th>Código</th>
+          <th>Nome</th>
+          <th>Endereço</th>
+          <th>Qtd. Sistema</th>
           <th>Status</th>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-item>
         <tr>
-          <td class="font-medium">{{ item.descricaoSnapshot }}</td>
-          <td>{{ item.quantidadeOriginal }}</td>
-          <td>{{ item.etapaAtual ?? '—' }}</td>
+          <td>{{ item.linha }}</td>
+          <td>{{ item.codigo }}</td>
+          <td class="font-medium">{{ item.nome }}</td>
+          <td>{{ item.endereco || '—' }}</td>
+          <td>{{ item.quantidadeSistema }}</td>
           <td><p-tag [value]="item.status" [severity]="severidadeItem(item.status)" /></td>
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="4" class="text-center text-600 py-4">
+          <td colspan="6" class="text-center text-600 py-4">
             Nenhum item importado ainda. Selecione uma planilha acima.
           </td>
         </tr>
@@ -244,15 +250,15 @@
 </div>
 
 <p-dialog
-  header="Resolver Exceção (3 contagens distintas)"
+  header="Resolver Exceção (3 rodadas distintas)"
   [(visible)]="modalExcecaoVisivel"
   [modal]="true"
   [style]="{ width: '460px', maxWidth: '95vw' }">
   @if (itemExcecaoSelecionado(); as exc) {
     <div class="flex flex-column gap-3 pt-2">
       <div class="surface-100 border-round p-3 text-sm">
-        <div class="font-bold text-900 mb-1">{{ exc.descricao }}</div>
-        <div>Esperado: <strong>{{ exc.quantidadeOriginal }}</strong> · C1: <strong>{{ exc.contagem1 ?? '—' }}</strong> · C2: <strong>{{ exc.contagem2 ?? '—' }}</strong> · C3: <strong>{{ exc.contagem3 ?? '—' }}</strong></div>
+        <div class="font-bold text-900 mb-1">{{ exc.nome }}</div>
+        <div>Sistema: <strong>{{ exc.quantidadeSistema }}</strong> · 1ª: <strong>{{ exc.contagem1 ?? '—' }}</strong> · 2ª: <strong>{{ exc.contagem2 ?? '—' }}</strong> · 3ª: <strong>{{ exc.contagem3 ?? '—' }}</strong></div>
       </div>
 
       <div class="flex flex-column gap-2">

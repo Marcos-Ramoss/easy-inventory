@@ -1,16 +1,14 @@
 package com.easyinventory.contagem.application.usecase;
 
-import com.easyinventory.contagem.api.dto.AtribuicaoResponse;
-import com.easyinventory.contagem.api.dto.AtribuirMultiplosOperadoresRequest;
-import com.easyinventory.contagem.application.mapper.ContagemMapper;
+import com.easyinventory.cliente.application.validator.ValidatorCliente;
+import com.easyinventory.contagem.application.command.AtribuirOperadoresCommand;
+import com.easyinventory.contagem.application.result.AtribuicaoResult;
 import com.easyinventory.contagem.application.validator.ValidatorContagem;
 import com.easyinventory.contagem.domain.model.Contagem;
-import com.easyinventory.contagem.domain.model.ContagemItem;
-import com.easyinventory.contagem.domain.model.StatusContagem;
-import com.easyinventory.contagem.domain.model.StatusContagemItem;
-import com.easyinventory.contagem.infrastructure.repository.AtribuicaoRepository;
-import com.easyinventory.contagem.infrastructure.repository.ContagemItemRepository;
-import com.easyinventory.empresa.application.validator.ValidatorEmpresa;
+import com.easyinventory.contagem.domain.model.ContagemRodada;
+import com.easyinventory.contagem.domain.model.StatusContagemLinha;
+import com.easyinventory.contagem.infrastructure.repository.ContagemOperadorRepository;
+import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
 import com.easyinventory.inventario.domain.model.Inventario;
 import com.easyinventory.inventario.domain.model.StatusInventario;
@@ -40,13 +38,13 @@ class AtribuirMultiplosOperadoresUseCaseTest {
     private ValidatorInventario validatorInventario;
 
     @Mock
-    private ValidatorEmpresa validatorEmpresa;
+    private ValidatorCliente validatorCliente;
 
     @Mock
-    private AtribuicaoRepository atribuicaoRepository;
+    private ContagemOperadorRepository contagemOperadorRepository;
 
     @Mock
-    private ContagemItemRepository contagemItemRepository;
+    private ContagemRepository contagemRepository;
 
     private AtribuirMultiplosOperadoresUseCase useCase;
 
@@ -55,42 +53,39 @@ class AtribuirMultiplosOperadoresUseCaseTest {
         useCase = new AtribuirMultiplosOperadoresUseCase(
                 validatorContagem,
                 validatorInventario,
-                validatorEmpresa,
-                atribuicaoRepository,
-                contagemItemRepository,
-                new ContagemMapper()
+                validatorCliente,
+                contagemOperadorRepository,
+                contagemRepository
         );
     }
 
     @Test
     void deveDividirItensEquilibradamenteEntreOperadoresSelecionados() {
-        UUID contagemId = UUID.randomUUID();
+        UUID rodadaId = UUID.randomUUID();
         UUID inventarioId = UUID.randomUUID();
-        UUID empresaId = UUID.randomUUID();
+        UUID clienteId = UUID.randomUUID();
         UUID solicitanteId = UUID.randomUUID();
         UUID joaoId = UUID.randomUUID();
         UUID mariaId = UUID.randomUUID();
 
-        Contagem contagem = new Contagem(contagemId, inventarioId, (short) 1, StatusContagem.ABERTA, OffsetDateTime.now());
+        ContagemRodada rodada = new ContagemRodada(rodadaId, inventarioId, (short) 1, false, OffsetDateTime.now(), null, null);
         Inventario inventario = new Inventario(
-                inventarioId, empresaId, UUID.randomUUID(), "Inv", LocalDate.now(),
-                StatusInventario.PUBLICADO, solicitanteId, OffsetDateTime.now()
+                inventarioId, clienteId, solicitanteId, "Inv", LocalDate.now(),
+                StatusInventario.EM_CONTAGEM, OffsetDateTime.now()
         );
-        List<ContagemItem> itens = List.of(
-                novoItem(contagemId), novoItem(contagemId), novoItem(contagemId),
-                novoItem(contagemId), novoItem(contagemId)
+        List<Contagem> itens = List.of(
+                novaLinha(rodadaId, inventarioId), novaLinha(rodadaId, inventarioId), novaLinha(rodadaId, inventarioId),
+                novaLinha(rodadaId, inventarioId), novaLinha(rodadaId, inventarioId)
         );
 
-        when(validatorContagem.validarContagemAberta(contagemId)).thenReturn(contagem);
+        when(validatorContagem.validarRodadaAberta(rodadaId)).thenReturn(rodada);
         when(validatorInventario.validarAcessoInventario(inventarioId, solicitanteId)).thenReturn(inventario);
-        when(atribuicaoRepository.findByContagemIdAndUsuarioId(any(), any())).thenReturn(Optional.empty());
-        when(atribuicaoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(contagemItemRepository.findByContagemId(contagemId)).thenReturn(itens);
+        when(contagemOperadorRepository.findByRodadaIdAndUsuarioId(any(), any())).thenReturn(Optional.empty());
+        when(contagemOperadorRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(contagemRepository.findByRodadaId(rodadaId)).thenReturn(itens);
 
-        List<AtribuicaoResponse> respostas = useCase.executar(
-                contagemId,
-                new AtribuirMultiplosOperadoresRequest(List.of(joaoId, mariaId)),
-                solicitanteId
+        List<AtribuicaoResult> respostas = useCase.executar(
+                new AtribuirOperadoresCommand(rodadaId, List.of(joaoId, mariaId), solicitanteId)
         );
 
         assertEquals(2, respostas.size());
@@ -98,7 +93,7 @@ class AtribuirMultiplosOperadoresUseCaseTest {
         assertEquals(2, respostas.get(1).getTotalItensAtribuidos());
     }
 
-    private ContagemItem novoItem(UUID contagemId) {
-        return new ContagemItem(UUID.randomUUID(), contagemId, UUID.randomUUID(), null, StatusContagemItem.PENDENTE);
+    private Contagem novaLinha(UUID rodadaId, UUID inventarioId) {
+        return new Contagem(UUID.randomUUID(), UUID.randomUUID(), inventarioId, rodadaId, (short) 1, null, StatusContagemLinha.PENDENTE);
     }
 }

@@ -11,14 +11,15 @@ import java.util.UUID;
 @AllArgsConstructor
 public class DivergenciaItemResponse {
     private UUID itemId;
-    private String descricao;
-    private Integer quantidadeOriginal;
+    private String codigo;
+    private String nome;
+    private String endereco;
+    private Integer quantidadeSistema;
     private Integer contagem1;
     private Integer contagem2;
     private Integer contagem3;
     private Integer quantidadeValidada;
     private Integer diferenca;
-    private Short etapaAtual;
-    private Short etapaValidacao;
+    private Short rodadaValidacao;
     private String status;
 }

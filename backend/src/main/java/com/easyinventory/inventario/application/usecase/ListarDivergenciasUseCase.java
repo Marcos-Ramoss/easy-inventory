@@ -1,13 +1,11 @@
 package com.easyinventory.inventario.application.usecase;
 
 import com.easyinventory.contagem.domain.model.Contagem;
-import com.easyinventory.contagem.domain.model.ContagemItem;
-import com.easyinventory.contagem.infrastructure.repository.ContagemItemRepository;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
-import com.easyinventory.inventario.api.dto.DivergenciaItemResponse;
+import com.easyinventory.inventario.application.result.DivergenciaItemResult;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
-import com.easyinventory.inventario.domain.model.InventarioItem;
-import com.easyinventory.inventario.infrastructure.repository.InventarioItemRepository;
+import com.easyinventory.inventario.domain.model.ItemInventario;
+import com.easyinventory.inventario.infrastructure.repository.ItemInventarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,26 +18,23 @@ import java.util.UUID;
 public class ListarDivergenciasUseCase {
 
     private final ValidatorInventario validatorInventario;
-    private final InventarioItemRepository inventarioItemRepository;
+    private final ItemInventarioRepository itemInventarioRepository;
     private final ContagemRepository contagemRepository;
-    private final ContagemItemRepository contagemItemRepository;
 
     public ListarDivergenciasUseCase(
             ValidatorInventario validatorInventario,
-            InventarioItemRepository inventarioItemRepository,
-            ContagemRepository contagemRepository,
-            ContagemItemRepository contagemItemRepository
+            ItemInventarioRepository itemInventarioRepository,
+            ContagemRepository contagemRepository
     ) {
         this.validatorInventario = validatorInventario;
-        this.inventarioItemRepository = inventarioItemRepository;
+        this.itemInventarioRepository = itemInventarioRepository;
         this.contagemRepository = contagemRepository;
-        this.contagemItemRepository = contagemItemRepository;
     }
 
     @Transactional(readOnly = true)
-    public List<DivergenciaItemResponse> executar(UUID inventarioId, UUID usuarioId) {
+    public List<DivergenciaItemResult> executar(UUID inventarioId, UUID usuarioId) {
         validatorInventario.validarAcessoInventario(inventarioId, usuarioId);
-        List<InventarioItem> itens = inventarioItemRepository.findByInventarioIdOrderByDescricaoSnapshotAsc(inventarioId);
+        List<ItemInventario> itens = itemInventarioRepository.findByInventarioIdOrderByLinhaAsc(inventarioId);
         Map<UUID, Map<Short, Integer>> historico = carregarHistorico(inventarioId);
 
         return itens.stream()
@@ -47,33 +42,25 @@ public class ListarDivergenciasUseCase {
                 .toList();
     }
 
-    private DivergenciaItemResponse mapear(InventarioItem item, Map<Short, Integer> rodadas) {
+    private DivergenciaItemResult mapear(ItemInventario item, Map<Short, Integer> rodadas) {
         Integer diferenca = item.getQuantidadeValidada() != null
-                ? item.getQuantidadeValidada() - item.getQuantidadeOriginal()
+                ? item.getQuantidadeValidada() - item.getQuantidadeSistema()
                 : null;
-        return new DivergenciaItemResponse(
-                item.getId(),
-                item.getDescricaoSnapshot(),
-                item.getQuantidadeOriginal(),
+        return new DivergenciaItemResult(
+                item,
                 rodadas.get((short) 1),
                 rodadas.get((short) 2),
                 rodadas.get((short) 3),
-                item.getQuantidadeValidada(),
-                diferenca,
-                item.getEtapaAtual(),
-                item.getEtapaValidacao(),
-                item.getStatus().name()
+                diferenca
         );
     }
 
     private Map<UUID, Map<Short, Integer>> carregarHistorico(UUID inventarioId) {
         Map<UUID, Map<Short, Integer>> historico = new HashMap<>();
-        for (Contagem c : contagemRepository.findByInventarioIdOrderByNumeroEtapaAsc(inventarioId)) {
-            for (ContagemItem ci : contagemItemRepository.findByContagemId(c.getId())) {
-                if (ci.getQuantidadeContada() != null) {
-                    historico.computeIfAbsent(ci.getInventarioItemId(), k -> new HashMap<>())
-                            .put(c.getNumeroEtapa(), ci.getQuantidadeContada());
-                }
+        for (Contagem c : contagemRepository.findByInventarioId(inventarioId)) {
+            if (c.getQuantidade() != null) {
+                historico.computeIfAbsent(c.getItemInventarioId(), k -> new HashMap<>())
+                        .put(c.getNumeroContagem(), c.getQuantidade());
             }
         }
         return historico;

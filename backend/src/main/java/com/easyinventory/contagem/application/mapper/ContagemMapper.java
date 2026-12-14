@@ -1,98 +1,131 @@
 package com.easyinventory.contagem.application.mapper;
 
 import com.easyinventory.contagem.api.dto.AtribuicaoResponse;
+import com.easyinventory.contagem.api.dto.AtribuirMultiplosOperadoresRequest;
 import com.easyinventory.contagem.api.dto.ContagemEtapaResumoResponse;
+import com.easyinventory.contagem.api.dto.FinalizarContagemResponse;
 import com.easyinventory.contagem.api.dto.ItemContagemCegaResponse;
 import com.easyinventory.contagem.api.dto.MinhaContagemResponse;
 import com.easyinventory.contagem.api.dto.MovimentoContagemResponse;
-import com.easyinventory.contagem.domain.model.Atribuicao;
+import com.easyinventory.contagem.api.dto.RegistrarMovimentoRequest;
+import com.easyinventory.contagem.application.command.AtribuirOperadoresCommand;
+import com.easyinventory.contagem.application.command.RegistrarMovimentoCommand;
+import com.easyinventory.contagem.application.result.AtribuicaoResult;
+import com.easyinventory.contagem.application.result.ContagemEtapaResumoResult;
+import com.easyinventory.contagem.application.result.FinalizarContagemResult;
+import com.easyinventory.contagem.application.result.ItemContagemCegaResult;
+import com.easyinventory.contagem.application.result.MinhaContagemResult;
+import com.easyinventory.contagem.application.result.MovimentoContagemResult;
 import com.easyinventory.contagem.domain.model.Contagem;
-import com.easyinventory.contagem.domain.model.ContagemItem;
-import com.easyinventory.contagem.domain.model.ContagemMovimento;
+import com.easyinventory.contagem.domain.model.ContagemOperador;
+import com.easyinventory.contagem.domain.model.ContagemRodada;
 import com.easyinventory.inventario.domain.model.Inventario;
-import com.easyinventory.inventario.domain.model.InventarioItem;
+import com.easyinventory.inventario.domain.model.ItemInventario;
 import org.springframework.stereotype.Component;
+
+import java.util.UUID;
 
 @Component
 public class ContagemMapper {
 
-    public AtribuicaoResponse toAtribuicaoResponse(Atribuicao atribuicao, int totalItensAtribuidos) {
-        return new AtribuicaoResponse(
-                atribuicao.getId(),
-                atribuicao.getContagemId(),
-                atribuicao.getUsuarioId(),
-                atribuicao.getLocalId(),
-                atribuicao.getStatus(),
-                totalItensAtribuidos
+    public AtribuirOperadoresCommand toCommand(
+            UUID rodadaId,
+            AtribuirMultiplosOperadoresRequest request,
+            UUID solicitanteId
+    ) {
+        return new AtribuirOperadoresCommand(rodadaId, request.getUsuarioIds(), solicitanteId);
+    }
+
+    public RegistrarMovimentoCommand toCommand(
+            UUID rodadaId,
+            RegistrarMovimentoRequest request,
+            UUID usuarioId
+    ) {
+        return new RegistrarMovimentoCommand(
+                rodadaId,
+                request.getContagemId(),
+                request.getTipo(),
+                request.getQuantidadeDelta(),
+                request.getEventoClienteId(),
+                request.getObservacao(),
+                usuarioId
         );
     }
 
-    public MinhaContagemResponse toMinhaContagemResponse(
-            Contagem contagem,
-            Atribuicao atribuicao,
-            Inventario inventario,
-            long totalItens,
-            long itensContados
-    ) {
+    public AtribuicaoResponse toAtribuicaoResponse(AtribuicaoResult result) {
+        ContagemOperador operador = result.getOperador();
+        return new AtribuicaoResponse(
+                operador.getId(),
+                operador.getRodadaId(),
+                operador.getUsuarioId(),
+                result.getTotalItensAtribuidos()
+        );
+    }
+
+    public MinhaContagemResponse toMinhaContagemResponse(MinhaContagemResult result) {
+        ContagemRodada rodada = result.getRodada();
+        ContagemOperador operador = result.getOperador();
+        Inventario inventario = result.getInventario();
         return new MinhaContagemResponse(
-                contagem.getId(),
-                atribuicao.getId(),
+                rodada.getId(),
                 inventario.getId(),
                 inventario.getDescricao(),
-                contagem.getNumeroEtapa(),
-                contagem.getStatus().name(),
-                totalItens,
-                itensContados
+                rodada.getNumeroContagem(),
+                rodada.isFechada(),
+                operador.isFinalizada(),
+                result.getTotalItens(),
+                result.getItensContados()
         );
     }
 
-    public ItemContagemCegaResponse toItemCegoResponse(
-            ContagemItem contagemItem,
-            InventarioItem inventarioItem,
-            String codigoBarras,
-            String local
-    ) {
+    public ItemContagemCegaResponse toItemCegoResponse(ItemContagemCegaResult result) {
+        Contagem contagem = result.getContagem();
+        ItemInventario item = result.getItem();
         return new ItemContagemCegaResponse(
-                contagemItem.getId(),
-                codigoBarras,
-                inventarioItem.getDescricaoSnapshot(),
-                local,
-                contagemItem.getQuantidadeContada(),
-                contagemItem.getStatus().name(),
-                contagemItem.getVersao()
-        );
-    }
-
-    public MovimentoContagemResponse toMovimentoResponse(
-            ContagemMovimento movimento,
-            String statusItem,
-            boolean idempotenteRepetido
-    ) {
-        return new MovimentoContagemResponse(
-                movimento.getId(),
-                movimento.getContagemItemId(),
-                movimento.getEventoClienteId(),
-                movimento.getQuantidadeAnterior(),
-                movimento.getQuantidadeNova(),
-                statusItem,
-                idempotenteRepetido
-        );
-    }
-
-    public ContagemEtapaResumoResponse toEtapaResumoResponse(
-            Contagem contagem,
-            int totalItens,
-            int itensContados,
-            int itensAtribuidos
-    ) {
-        return new ContagemEtapaResumoResponse(
                 contagem.getId(),
-                contagem.getInventarioId(),
-                contagem.getNumeroEtapa(),
+                item.getCodigo(),
+                item.getNome(),
+                item.getUnidadeMedida(),
+                item.getEndereco(),
+                contagem.getQuantidade(),
                 contagem.getStatus().name(),
-                totalItens,
-                itensContados,
-                itensAtribuidos
+                contagem.getVersao()
+        );
+    }
+
+    public MovimentoContagemResponse toMovimentoResponse(MovimentoContagemResult result) {
+        Contagem contagem = result.getContagem();
+        return new MovimentoContagemResponse(
+                contagem.getId(),
+                result.getEventoClienteId(),
+                result.getQuantidadeAnterior(),
+                contagem.getQuantidade(),
+                contagem.getStatus().name(),
+                result.isIdempotenteRepetido()
+        );
+    }
+
+    public ContagemEtapaResumoResponse toEtapaResumoResponse(ContagemEtapaResumoResult result) {
+        ContagemRodada rodada = result.getRodada();
+        return new ContagemEtapaResumoResponse(
+                rodada.getId(),
+                rodada.getInventarioId(),
+                rodada.getNumeroContagem(),
+                rodada.isFechada(),
+                result.getTotalItens(),
+                result.getItensContados(),
+                result.getItensAtribuidos()
+        );
+    }
+
+    public FinalizarContagemResponse toFinalizarContagemResponse(FinalizarContagemResult result) {
+        return new FinalizarContagemResponse(
+                result.getRodadaId(),
+                result.getNumeroContagem(),
+                result.getItensValidados(),
+                result.getItensParaRecontagem(),
+                result.getItensAnaliseSupervisor(),
+                result.getProximaRodada()
         );
     }
 }

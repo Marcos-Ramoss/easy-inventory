@@ -28,8 +28,8 @@ class LeitorPlanilhaCsvTest {
 
         assertEquals(3, linhas.size());
         assertTrue(linhas.get(0).isValida());
-        assertEquals("00789000001", linhas.get(0).getCodigoBarras());
-        assertEquals(15, linhas.get(0).getQuantidadeEsperada());
+        assertEquals("00789000001", linhas.get(0).getCodigo());
+        assertEquals(15, linhas.get(0).getQuantidadeSistema());
         assertFalse(linhas.get(1).isValida());
         assertFalse(linhas.get(2).isValida());
     }

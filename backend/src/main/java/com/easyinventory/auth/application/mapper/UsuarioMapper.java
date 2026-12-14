@@ -1,7 +1,10 @@
 package com.easyinventory.auth.application.mapper;
 
+import com.easyinventory.auth.api.dto.LoginRequest;
 import com.easyinventory.auth.api.dto.LoginResponse;
 import com.easyinventory.auth.api.dto.UsuarioResumoResponse;
+import com.easyinventory.auth.application.command.AutenticarUsuarioCommand;
+import com.easyinventory.auth.application.result.ResultadoAutenticacao;
 import com.easyinventory.auth.domain.model.Usuario;
 import org.springframework.stereotype.Component;
 
@@ -9,6 +12,10 @@ import org.springframework.stereotype.Component;
 public class UsuarioMapper {
 
     private static final String TOKEN_TYPE_BEARER = "Bearer";
+
+    public AutenticarUsuarioCommand toCommand(LoginRequest request) {
+        return new AutenticarUsuarioCommand(request.getEmail().trim(), request.getSenha());
+    }
 
     public UsuarioResumoResponse toResumoResponse(Usuario usuario) {
         return new UsuarioResumoResponse(
@@ -19,12 +26,12 @@ public class UsuarioMapper {
         );
     }
 
-    public LoginResponse toLoginResponse(Usuario usuario, String token, long expiraEmMs) {
+    public LoginResponse toLoginResponse(ResultadoAutenticacao resultado) {
         return new LoginResponse(
-                token,
+                resultado.getToken(),
                 TOKEN_TYPE_BEARER,
-                expiraEmMs,
-                toResumoResponse(usuario)
+                resultado.getExpiraEmMs(),
+                toResumoResponse(resultado.getUsuario())
         );
     }
 }

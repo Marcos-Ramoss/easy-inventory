@@ -5,7 +5,7 @@ import { AppShellComponent } from './core/layout/app-shell.component';
 import { LoginComponent } from './modules/auth/components/login/login.component';
 import { ContagemMobileComponent } from './modules/contagem/components/contagem-mobile/contagem-mobile.component';
 import { DashboardComponent } from './modules/dashboard/components/dashboard/dashboard.component';
-import { UsuariosEmpresaComponent } from './modules/empresa/components/usuarios-empresa/usuarios-empresa.component';
+import { UsuariosClienteComponent } from './modules/cliente/components/usuarios-cliente/usuarios-cliente.component';
 import { ImportacaoInventarioComponent } from './modules/inventario/components/importacao-inventario/importacao-inventario.component';
 import { InventariosComponent } from './modules/inventario/components/inventarios/inventarios.component';
 
@@ -36,7 +36,7 @@ export const routes: Routes = [
       },
       {
         path: 'usuarios',
-        component: UsuariosEmpresaComponent,
+        component: UsuariosClienteComponent,
         canActivate: [roleGuard],
         data: { roles: ['ADMIN', 'SUPERVISOR'] }
       },

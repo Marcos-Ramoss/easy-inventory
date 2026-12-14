@@ -7,18 +7,19 @@ import lombok.NoArgsConstructor;
 import java.util.UUID;
 
 /**
- * DTO de contagem cega: propositalmente NAO possui quantidadeOriginal,
+ * DTO de contagem cega: propositalmente NAO possui quantidadeSistema,
  * divergencia ou valores de rodadas anteriores.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class ItemContagemCegaResponse {
-    private UUID contagemItemId;
-    private String codigoBarras;
-    private String produto;
-    private String local;
-    private Integer quantidadeContada;
+    private UUID contagemId;
+    private String codigo;
+    private String nome;
+    private String unidadeMedida;
+    private String endereco;
+    private Integer quantidade;
     private String status;
     private Long versao;
 }

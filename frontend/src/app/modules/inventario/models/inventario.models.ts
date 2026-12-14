@@ -1,24 +1,26 @@
 export interface InventarioDto {
   id: string;
-  empresaId: string;
-  estoqueId: string;
+  clienteId: string;
   descricao: string;
-  dataReferencia: string;
+  data: string;
   status: string;
   totalItens: number;
   criadoEm: string;
-  publicadoEm: string | null;
+  liberadoEm: string | null;
+  finalizadoEm: string | null;
 }
 
 export interface InventarioItemDto {
   id: string;
-  produtoId: string;
-  localId: string | null;
-  descricaoSnapshot: string;
-  quantidadeOriginal: number;
+  codigo: string;
+  sku: string | null;
+  nome: string;
+  quantidadeSistema: number;
+  unidadeMedida: string | null;
+  endereco: string | null;
+  linha: number;
   quantidadeValidada: number | null;
-  etapaAtual: number | null;
-  etapaValidacao: number | null;
+  rodadaValidacao: number | null;
   status: string;
 }
 
@@ -28,19 +30,19 @@ export interface InventarioDetalheDto {
 }
 
 export interface CriarInventarioPayload {
-  empresaId: string;
-  estoqueId: string;
+  clienteId: string;
   descricao: string;
-  dataReferencia: string;
+  data: string;
 }
 
 export interface LinhaImportacaoPreviewDto {
-  numeroLinha: number;
-  codigoBarras: string;
+  linha: number;
+  codigo: string;
   sku: string;
-  produto: string;
-  quantidadeEsperada: number | null;
-  local: string;
+  nome: string;
+  quantidadeSistema: number | null;
+  unidadeMedida: string;
+  endereco: string;
   valida: boolean;
   erro: string | null;
 }
@@ -56,24 +58,24 @@ export interface ImportacaoPreviewDto {
 }
 
 export interface ImportacaoConfirmacaoDto {
-  importacaoId: string;
   inventarioId: string;
   totalItensImportados: number;
   hashArquivo: string;
-  criadoEm: string;
+  importadoEm: string;
 }
 
 export interface DivergenciaItemDto {
   itemId: string;
-  descricao: string;
-  quantidadeOriginal: number;
+  codigo: string;
+  nome: string;
+  endereco: string | null;
+  quantidadeSistema: number;
   contagem1: number | null;
   contagem2: number | null;
   contagem3: number | null;
   quantidadeValidada: number | null;
   diferenca: number | null;
-  etapaAtual: number | null;
-  etapaValidacao: number | null;
+  rodadaValidacao: number | null;
   status: string;
 }
 

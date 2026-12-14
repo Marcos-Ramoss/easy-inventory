@@ -11,12 +11,14 @@ import java.util.UUID;
 @AllArgsConstructor
 public class InventarioItemResponse {
     private UUID id;
-    private UUID produtoId;
-    private UUID localId;
-    private String descricaoSnapshot;
-    private Integer quantidadeOriginal;
+    private String codigo;
+    private String sku;
+    private String nome;
+    private Integer quantidadeSistema;
+    private String unidadeMedida;
+    private String endereco;
+    private Integer linha;
     private Integer quantidadeValidada;
-    private Short etapaAtual;
-    private Short etapaValidacao;
+    private Short rodadaValidacao;
     private String status;
 }

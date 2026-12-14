@@ -1,214 +1,146 @@
 <div class="contagem-page flex flex-column gap-3 mx-auto">
   @if (erro()) {
-    <p-message severity="error" [text]="erro()!" styleClass="w-full" />
+  <p-message severity="error" [text]="erro()!" styleClass="w-full" />
   }
   @if (feedback()) {
-    <p-message severity="success" [text]="feedback()!" styleClass="w-full" />
+  <p-message severity="success" [text]="feedback()!" styleClass="w-full" />
   }
 
-  <!-- Seleção da contagem atribuída -->
+  <!-- Seleção da rodada atribuída -->
   <p-card>
     @if (carregandoLista()) {
-      <p-skeleton height="3.25rem" styleClass="w-full" />
+    <p-skeleton height="3.25rem" styleClass="w-full" />
     } @else if (minhasContagens().length === 0) {
-      <div class="text-center py-3 text-600">
-        <i class="pi pi-inbox text-3xl mb-2 block text-400"></i>
-        Nenhuma contagem atribuída ao seu usuário no momento.
-      </div>
+    <div class="text-center py-3 text-600">
+      <i class="pi pi-inbox text-3xl mb-2 block text-400"></i>
+      Nenhuma contagem atribuída ao seu usuário no momento.
+    </div>
     } @else {
-      <div class="flex flex-column gap-2">
-        <div class="flex justify-content-between align-items-center gap-2 flex-wrap">
-          <span class="font-bold text-lg text-900">Minhas Contagens</span>
-          @if (contagemSelecionada(); as atual) {
-            <p-tag [value]="progressoTexto()" severity="info" />
-          }
-        </div>
-        <p-dropdown
-          [options]="minhasContagens()"
-          [(ngModel)]="contagemSelecionadaId"
-          optionLabel="inventarioDescricao"
-          optionValue="contagemId"
-          placeholder="Selecione uma contagem"
-          styleClass="w-full touch-control"
-          (onChange)="aoTrocarContagem($event.value)">
-          <ng-template let-c pTemplate="item">
-            <div class="flex justify-content-between align-items-center w-full gap-2">
-              <span class="font-medium">{{ c.inventarioDescricao }} · {{ c.numeroEtapa }}ª</span>
-              <p-tag [value]="c.itensContados + '/' + c.totalItens" severity="info" />
-            </div>
-          </ng-template>
-        </p-dropdown>
-        <p class="text-xs text-600 m-0">
-          <i class="pi pi-eye-slash mr-1"></i>Modo cego ativo: saldos esperados ocultos.
-        </p>
+    <div class="flex flex-column gap-2">
+      <div class="flex justify-content-between align-items-center gap-2 flex-wrap">
+        <span class="font-bold text-lg text-900">Minhas Contagens</span>
+        <p-tag [value]="progressoTexto()" severity="info" />
       </div>
+      <p-dropdown [options]="minhasContagens()" [(ngModel)]="rodadaSelecionadaId" optionLabel="inventarioDescricao"
+        optionValue="rodadaId" placeholder="Selecione uma contagem" styleClass="w-full touch-control"
+        (onChange)="aoTrocarRodada($event.value)">
+        <ng-template let-c pTemplate="item">
+          <div class="flex justify-content-between align-items-center w-full gap-2">
+            <span class="font-medium">{{ c.inventarioDescricao }} · {{ c.numeroContagem }}ª Rodada</span>
+            <p-tag [value]="c.itensContados + '/' + c.totalItens" severity="info" />
+          </div>
+        </ng-template>
+      </p-dropdown>
+      <p class="text-xs text-600 m-0">
+        <i class="pi pi-eye-slash mr-1"></i>Modo cego ativo: saldos do sistema ocultos.
+      </p>
+    </div>
     }
   </p-card>
 
-  @if (contagemSelecionada()) {
-    <!-- Busca por código / leitor Bluetooth / Câmera -->
-    <p-card>
-      <div class="flex flex-column gap-3">
-        <p-button
-          label="Escanear pela câmera"
-          icon="pi pi-camera"
-          severity="primary"
-          styleClass="w-full touch-control text-lg"
-          (onClick)="scannerVisivel = true" />
+  @if (rodadaSelecionada(); as rodada) {
+  @if (rodada.minhaContagemFinalizada || rodada.rodadaFechada) {
+  <p-message severity="success" text="Contagem finalizada! Você concluiu todos os itens desta rodada."
+    styleClass="w-full" />
+  } @else {
+  <!-- Busca por código / leitor Bluetooth / Câmera -->
+  <p-card>
+    <div class="flex flex-column gap-3">
+      <p-button label="Escanear pela câmera" icon="pi pi-camera" severity="primary"
+        styleClass="w-full touch-control text-lg" (onClick)="scannerVisivel = true" />
 
-        <div class="flex flex-column gap-2">
-          <label for="codigoBarras" class="text-sm font-medium text-700">Código de barras ou leitor BT/USB</label>
-          <div class="flex gap-2">
-            <input
-              id="codigoBarras"
-              type="text"
-              pInputText
-              [(ngModel)]="codigoDigitado"
-              (keyup.enter)="buscarPorCodigo()"
-              placeholder="Bipe ou digite o código"
-              class="flex-1 touch-control"
-              autocomplete="off" />
-            <p-button
-              label="Buscar"
-              icon="pi pi-search"
-              styleClass="touch-control"
-              (onClick)="buscarPorCodigo()" />
-          </div>
+      <div class="flex flex-column gap-2">
+        <label for="codigoBarras" class="text-sm font-medium text-700">Código de barras ou leitor BT/USB</label>
+        <div class="flex gap-2">
+          <input id="codigoBarras" type="text" pInputText [(ngModel)]="codigoDigitado" (keyup.enter)="buscarPorCodigo()"
+            placeholder="Bipe ou digite o código" class="flex-1 touch-control" autocomplete="off" />
+          <p-button label="Buscar" icon="pi pi-search" styleClass="touch-control" (onClick)="buscarPorCodigo()" />
         </div>
       </div>
-    </p-card>
+    </div>
+  </p-card>
 
-    <!-- Painel do item selecionado -->
-    @if (carregandoItens()) {
-      <p-card>
-        <p-skeleton height="9rem" styleClass="w-full" />
-      </p-card>
-    } @else {
-      @if (itemSelecionado(); as item) {
-        <p-card styleClass="item-ativo-card">
-          <div class="flex flex-column gap-3">
-            <div class="flex justify-content-between align-items-start gap-2">
-              <div>
-                <div class="font-bold text-900 text-lg">{{ item.produto }}</div>
-                <div class="text-xs text-600 mt-1">
-                  {{ item.codigoBarras || 'Sem código' }}
-                  @if (item.local) { · {{ item.local }} }
-                </div>
-              </div>
-              <p-tag
-                [value]="item.quantidadeContada === null ? 'Não contado' : item.quantidadeContada + ' un'"
-                [severity]="item.quantidadeContada === null ? 'warning' : 'success'" />
-            </div>
-
-            <div class="flex align-items-center justify-content-center gap-3">
-              <p-button
-                icon="pi pi-minus"
-                [rounded]="true"
-                severity="secondary"
-                styleClass="qty-btn"
-                [disabled]="salvando() || (item.quantidadeContada ?? 0) === 0"
-                (onClick)="registrarMovimento(item, 'DECREMENTO', 1)" />
-              <div class="text-center qty-display">
-                <div class="text-4xl font-bold text-900">{{ item.quantidadeContada ?? '—' }}</div>
-                <div class="text-xs text-500">unid.</div>
-              </div>
-              <p-button
-                icon="pi pi-plus"
-                [rounded]="true"
-                severity="primary"
-                styleClass="qty-btn"
-                [disabled]="salvando()"
-                (onClick)="registrarMovimento(item, 'INCREMENTO', 1)" />
-            </div>
-
-            <div class="flex gap-2 align-items-center">
-              <input
-                type="text"
-                inputmode="numeric"
-                pInputText
-                [(ngModel)]="quantidadeManual"
-                (keyup.enter)="aplicarAjusteManual(item)"
-                placeholder="Informar qtd. exata"
-                class="flex-1 touch-control" />
-              <p-button
-                label="Definir"
-                icon="pi pi-check"
-                styleClass="touch-control"
-                [disabled]="salvando()"
-                (onClick)="aplicarAjusteManual(item)" />
-            </div>
-
-            <p-button
-              label="Confirmar ausência física (Zero)"
-              icon="pi pi-ban"
-              [outlined]="true"
-              severity="warning"
-              styleClass="w-full touch-control"
-              [disabled]="salvando()"
-              (onClick)="registrarMovimento(item, 'CONFIRMACAO_ZERO', 0)" />
+  <!-- Painel do item selecionado -->
+  @if (carregandoItens()) {
+  <p-card>
+    <p-skeleton height="9rem" styleClass="w-full" />
+  </p-card>
+  } @else {
+  @if (itemSelecionado(); as item) {
+  <p-card styleClass="item-ativo-card">
+    <div class="flex flex-column gap-3">
+      <div class="flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="font-bold text-900 text-lg">{{ item.nome }}</div>
+          <div class="text-xs text-600 mt-1">
+            {{ item.codigo || 'Sem código' }}
+            @if (item.endereco) { · {{ item.endereco }} }
           </div>
-        </p-card>
-      }
-    }
-
-    <!-- Lista de cards empilhados (zero scroll horizontal no mobile) -->
-    <p-card header="Itens da minha lista">
-      <div class="flex flex-column gap-2">
-        @for (item of itens(); track item.contagemItemId) {
-          <button
-            type="button"
-            (click)="selecionarItem(item)"
-            class="item-lista-btn w-full flex justify-content-between align-items-center p-3 border-round border-1 text-left cursor-pointer"
-            [class.item-lista-ativo]="item.contagemItemId === itemSelecionadoId()">
-            <div class="min-w-0">
-              <div class="font-semibold text-900 white-space-nowrap overflow-hidden text-overflow-ellipsis">
-                {{ item.produto }}
-              </div>
-              <div class="text-xs text-500 mt-1">
-                {{ item.codigoBarras || '—' }}
-                @if (item.local) { · {{ item.local }} }
-              </div>
-            </div>
-            <p-tag
-              [value]="item.quantidadeContada === null ? '—' : item.quantidadeContada + ''"
-              [severity]="item.quantidadeContada === null ? 'warning' : 'success'" />
-          </button>
-        }
+        </div>
+        <p-tag [value]="item.quantidade === null ? 'Não contado' : item.quantidade + ' ' + (item.unidadeMedida || 'un')"
+          [severity]="item.quantidade === null ? 'warning' : 'success'" />
       </div>
-    </p-card>
+
+      <div class="flex gap-2 align-items-center">
+        <input type="text" inputmode="numeric" pInputText [(ngModel)]="quantidadeManual"
+          (keyup.enter)="aplicarAjusteManual(item)" placeholder="Informar qtd. exata" class="flex-1 touch-control" />
+        <p-button label="Definir" icon="pi pi-check" styleClass="touch-control" [disabled]="salvando()"
+          (onClick)="aplicarAjusteManual(item)" />
+      </div>
+
+    </div>
+  </p-card>
+  }
+  }
+  }
+
+  <!-- Lista de cards empilhados (zero scroll horizontal no mobile) -->
+  <p-card header="Itens da minha lista">
+    <div class="flex flex-column gap-2">
+      @for (item of itens(); track item.contagemId) {
+      <button type="button" (click)="selecionarItem(item)"
+        class="item-lista-btn w-full flex justify-content-between align-items-center p-3 border-round border-1 text-left cursor-pointer"
+        [class.item-lista-ativo]="item.contagemId === itemSelecionadoId()">
+        <div class="min-w-0">
+          <div class="font-semibold text-900 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+            {{ item.nome }}
+          </div>
+          <div class="text-xs text-500 mt-1">
+            {{ item.codigo || '—' }}
+            @if (item.endereco) { · {{ item.endereco }} }
+          </div>
+        </div>
+        <p-tag [value]="item.quantidade === null ? '—' : item.quantidade + ''"
+          [severity]="item.quantidade === null ? 'warning' : 'success'" />
+      </button>
+      }
+    </div>
+  </p-card>
   }
 
   <!-- Barra fixa inferior para alcance do polegar -->
-  @if (contagemSelecionada()) {
-    <div class="bottom-action-bar surface-card border-top-1 surface-border p-3 flex justify-content-between align-items-center gap-3">
-      <div class="text-sm font-medium text-700">{{ progressoTexto() }}</div>
-      <p-button
-        label="Atualizar lista"
-        icon="pi pi-refresh"
-        [outlined]="true"
-        styleClass="touch-control"
-        (onClick)="recarregarAtual()" />
-    </div>
+  @if (rodadaSelecionada(); as rodada) {
+  <div
+    class="bottom-action-bar surface-card border-top-1 surface-border p-3 flex justify-content-between align-items-center gap-3">
+    <div class="text-sm font-semibold text-700">{{ progressoTexto() }}</div>
+    @if (!rodada.minhaContagemFinalizada && !rodada.rodadaFechada) {
+    <p-button label="Finalizar Contagem" icon="pi pi-check-circle" severity="success" styleClass="touch-control"
+      [loading]="finalizando()" [disabled]="finalizando() || !todosContados()" (onClick)="finalizarMinhaContagem()" />
+    } @else {
+    <p-tag value="Contagem finalizada" severity="success" />
+    }
+  </div>
   }
 
   <!-- Modal da câmera -->
-  <p-dialog
-    header="Leitor de Código de Barras"
-    [(visible)]="scannerVisivel"
-    [modal]="true"
-    [dismissableMask]="true"
+  <p-dialog header="Leitor de Código de Barras" [(visible)]="scannerVisivel" [modal]="true" [dismissableMask]="true"
     [style]="{ width: '480px', maxWidth: '95vw' }">
     @if (scannerVisivel) {
-      <app-camera-scanner (codigoLido)="aoLerCodigoPelaCamera($event)" />
+    <app-camera-scanner (codigoLido)="aoLerCodigoPelaCamera($event)" />
     }
     <ng-template pTemplate="footer">
-      <p-button
-        label="Fechar câmera"
-        icon="pi pi-times"
-        [outlined]="true"
-        severity="secondary"
-        styleClass="w-full touch-control"
-        (onClick)="scannerVisivel = false" />
+      <p-button label="Fechar câmera" icon="pi pi-times" [outlined]="true" severity="secondary"
+        styleClass="w-full touch-control" (onClick)="scannerVisivel = false" />
     </ng-template>
   </p-dialog>
 </div>

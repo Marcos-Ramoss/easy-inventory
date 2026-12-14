@@ -8,12 +8,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class LinhaPlanilhaLida {
-    private int numeroLinha;
-    private String codigoBarras;
+    private int linha;
+    private String codigo;
     private String sku;
-    private String produto;
-    private Integer quantidadeEsperada;
-    private String local;
+    private String nome;
+    private Integer quantidadeSistema;
+    private String unidadeMedida;
+    private String endereco;
     private String erro;
 
     public boolean isValida() {

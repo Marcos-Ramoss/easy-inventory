@@ -11,9 +11,9 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DashboardResumoResponse {
-    private UUID empresaId;
+    private UUID clienteId;
     private int inventariosAtivos;
-    private int inventariosEncerrados;
+    private int inventariosFinalizados;
     private int totalItensPrevistos;
     private int itensValidados;
     private int itensPendentes;

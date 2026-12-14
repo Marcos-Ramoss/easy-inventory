@@ -1,9 +1,8 @@
 package com.easyinventory.inventario.application.usecase;
 
-import com.easyinventory.empresa.application.validator.ValidatorEmpresa;
-import com.easyinventory.inventario.api.dto.CriarInventarioRequest;
-import com.easyinventory.inventario.api.dto.InventarioResponse;
-import com.easyinventory.inventario.application.mapper.InventarioMapper;
+import com.easyinventory.cliente.application.validator.ValidatorCliente;
+import com.easyinventory.inventario.application.command.CriarInventarioCommand;
+import com.easyinventory.inventario.application.result.InventarioComTotalResult;
 import com.easyinventory.inventario.domain.model.Inventario;
 import com.easyinventory.inventario.domain.model.StatusInventario;
 import com.easyinventory.inventario.infrastructure.repository.InventarioRepository;
@@ -16,37 +15,32 @@ import java.util.UUID;
 @Service
 public class CriarInventarioUseCase {
 
-    private final ValidatorEmpresa validatorEmpresa;
+    private final ValidatorCliente validatorCliente;
     private final InventarioRepository inventarioRepository;
-    private final InventarioMapper inventarioMapper;
 
     public CriarInventarioUseCase(
-            ValidatorEmpresa validatorEmpresa,
-            InventarioRepository inventarioRepository,
-            InventarioMapper inventarioMapper
+            ValidatorCliente validatorCliente,
+            InventarioRepository inventarioRepository
     ) {
-        this.validatorEmpresa = validatorEmpresa;
+        this.validatorCliente = validatorCliente;
         this.inventarioRepository = inventarioRepository;
-        this.inventarioMapper = inventarioMapper;
     }
 
     @Transactional
-    public InventarioResponse executar(CriarInventarioRequest request, UUID usuarioId) {
-        validatorEmpresa.validarAcessoEmpresa(request.getEmpresaId(), usuarioId);
-        validatorEmpresa.validarEstoqueDaEmpresa(request.getEstoqueId(), request.getEmpresaId());
+    public InventarioComTotalResult executar(CriarInventarioCommand command) {
+        validatorCliente.validarAcessoCliente(command.getClienteId(), command.getUsuarioId());
 
         Inventario inventario = new Inventario(
                 UUID.randomUUID(),
-                request.getEmpresaId(),
-                request.getEstoqueId(),
-                request.getDescricao().trim(),
-                request.getDataReferencia(),
-                StatusInventario.RASCUNHO,
-                usuarioId,
+                command.getClienteId(),
+                command.getUsuarioId(),
+                command.getDescricao(),
+                command.getData(),
+                StatusInventario.ABERTO,
                 OffsetDateTime.now()
         );
 
         Inventario salvo = inventarioRepository.save(inventario);
-        return inventarioMapper.toResponse(salvo, 0L);
+        return new InventarioComTotalResult(salvo, 0L);
     }
 }

@@ -1,63 +1,54 @@
 export type TipoMovimentoContagem = 'INCREMENTO' | 'DECREMENTO' | 'AJUSTE' | 'CONFIRMACAO_ZERO';
-export type OrigemMovimentoContagem = 'CAMERA' | 'MANUAL' | 'COLETOR';
 
 export interface ContagemEtapaResumoDto {
-  contagemId: string;
+  rodadaId: string;
   inventarioId: string;
-  numeroEtapa: number;
-  status: string;
+  numeroContagem: number;
+  fechada: boolean;
   totalItens: number;
   itensContados: number;
   itensAtribuidos: number;
 }
 
-export interface AtribuirContagemPayload {
-  usuarioId: string;
-  localId?: string | null;
-}
-
 export interface AtribuicaoDto {
-  id: string;
-  contagemId: string;
+  operadorRodadaId: string;
+  rodadaId: string;
   usuarioId: string;
-  localId: string | null;
-  status: string;
   totalItensAtribuidos: number;
 }
 
 export interface MinhaContagemDto {
-  contagemId: string;
-  atribuicaoId: string;
+  rodadaId: string;
   inventarioId: string;
   inventarioDescricao: string;
-  numeroEtapa: number;
-  statusContagem: string;
+  numeroContagem: number;
+  rodadaFechada: boolean;
+  minhaContagemFinalizada: boolean;
   totalItens: number;
   itensContados: number;
 }
 
 export interface ItemContagemCegaDto {
-  contagemItemId: string;
-  codigoBarras: string;
-  produto: string;
-  local: string;
-  quantidadeContada: number | null;
+  contagemId: string;
+  codigo: string;
+  nome: string;
+  unidadeMedida: string | null;
+  endereco: string | null;
+  quantidade: number | null;
   status: string;
   versao: number;
 }
 
 export interface RegistrarMovimentoPayload {
   eventoClienteId: string;
-  contagemItemId: string;
+  contagemId: string;
   tipo: TipoMovimentoContagem;
   quantidadeDelta: number;
-  origem: OrigemMovimentoContagem;
-  motivo?: string | null;
+  observacao?: string | null;
 }
 
 export interface MovimentoContagemDto {
-  movimentoId: string;
-  contagemItemId: string;
+  contagemId: string;
   eventoClienteId: string;
   quantidadeAnterior: number | null;
   quantidadeNova: number;

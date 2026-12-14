@@ -13,12 +13,12 @@ import java.util.UUID;
 @AllArgsConstructor
 public class InventarioResponse {
     private UUID id;
-    private UUID empresaId;
-    private UUID estoqueId;
+    private UUID clienteId;
     private String descricao;
-    private LocalDate dataReferencia;
+    private LocalDate data;
     private String status;
     private long totalItens;
     private OffsetDateTime criadoEm;
-    private OffsetDateTime publicadoEm;
+    private OffsetDateTime liberadoEm;
+    private OffsetDateTime finalizadoEm;
 }

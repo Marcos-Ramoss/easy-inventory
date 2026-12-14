@@ -11,9 +11,8 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ImportacaoConfirmacaoResponse {
-    private UUID importacaoId;
     private UUID inventarioId;
     private int totalItensImportados;
     private String hashArquivo;
-    private OffsetDateTime criadoEm;
+    private OffsetDateTime importadoEm;
 }

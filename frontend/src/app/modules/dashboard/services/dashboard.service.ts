@@ -7,7 +7,7 @@ import { DashboardRepository } from '../repositories/dashboard.repository';
 export class DashboardService {
   private readonly dashboardRepository = inject(DashboardRepository);
 
-  obterResumo(empresaId: string): Observable<DashboardResumoDto> {
-    return this.dashboardRepository.obterResumo(empresaId);
+  obterResumo(clienteId: string): Observable<DashboardResumoDto> {
+    return this.dashboardRepository.obterResumo(clienteId);
   }
 }

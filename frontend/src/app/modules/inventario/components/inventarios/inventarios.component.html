@@ -2,21 +2,21 @@
   <div class="flex justify-content-between align-items-center flex-wrap gap-3">
     <div>
       <h2 class="m-0 text-2xl font-bold text-900">Inventários</h2>
-      <span class="text-sm text-600">Crie, importe a planilha Excel e publique para contagem</span>
+      <span class="text-sm text-600">Crie, importe a planilha e libere para contagem</span>
     </div>
 
     <div class="flex align-items-center gap-2 flex-wrap">
       <p-dropdown
-        [options]="empresas()"
-        [(ngModel)]="empresaSelecionadaId"
+        [options]="clientes()"
+        [(ngModel)]="clienteSelecionadoId"
         optionLabel="nome"
         optionValue="id"
-        placeholder="Selecione a empresa"
-        (onChange)="aoSelecionarEmpresa($event.value)" />
+        placeholder="Selecione o cliente"
+        (onChange)="aoSelecionarCliente($event.value)" />
       <p-button
         label="Novo inventário"
         icon="pi pi-plus"
-        [disabled]="!empresaSelecionadaId"
+        [disabled]="!clienteSelecionadoId"
         (onClick)="abrirModalNovo()" />
     </div>
   </div>
@@ -34,7 +34,7 @@
       <ng-template pTemplate="header">
         <tr>
           <th>Descrição</th>
-          <th>Data Ref.</th>
+          <th>Data</th>
           <th>Itens</th>
           <th>Status</th>
           <th class="col-acoes">Ações</th>
@@ -43,7 +43,7 @@
       <ng-template pTemplate="body" let-inv>
         <tr>
           <td class="font-medium">{{ inv.descricao }}</td>
-          <td>{{ inv.dataReferencia | date:'dd/MM/yyyy' }}</td>
+          <td>{{ inv.data | date:'dd/MM/yyyy' }}</td>
           <td>{{ inv.totalItens }}</td>
           <td>
             <p-tag [value]="inv.status" [severity]="severidadeStatus(inv.status)" />
@@ -51,7 +51,7 @@
           <td>
             <div class="flex gap-2">
               <p-button
-                label="Importar / Abrir"
+                label="Abrir"
                 icon="pi pi-folder-open"
                 size="small"
                 [outlined]="true"
@@ -63,7 +63,7 @@
       <ng-template pTemplate="emptymessage">
         <tr>
           <td colspan="5" class="text-center text-600 py-4">
-            Nenhum inventário encontrado para esta empresa.
+            Nenhum inventário encontrado para este cliente.
           </td>
         </tr>
       </ng-template>
@@ -78,17 +78,6 @@
   [style]="{ width: '460px', maxWidth: '95vw' }">
   <form [formGroup]="form" (ngSubmit)="criarInventario()" class="flex flex-column gap-3 pt-2">
     <div class="flex flex-column gap-2">
-      <label class="font-medium text-sm">Estoque / Depósito</label>
-      <p-dropdown
-        [options]="estoques()"
-        formControlName="estoqueId"
-        optionLabel="nome"
-        optionValue="id"
-        placeholder="Selecione o estoque"
-        styleClass="w-full" />
-    </div>
-
-    <div class="flex flex-column gap-2">
       <label for="descricao" class="font-medium text-sm">Descrição</label>
       <input
         id="descricao"
@@ -100,18 +89,18 @@
     </div>
 
     <div class="flex flex-column gap-2">
-      <label for="dataReferencia" class="font-medium text-sm">Data de referência</label>
+      <label for="data" class="font-medium text-sm">Data do inventário</label>
       <input
-        id="dataReferencia"
+        id="data"
         type="date"
         pInputText
-        formControlName="dataReferencia"
+        formControlName="data"
         class="w-full" />
     </div>
 
     <div class="flex justify-content-end gap-2 mt-2">
       <p-button label="Cancelar" [text]="true" severity="secondary" (onClick)="modalVisivel = false" />
-      <p-button type="submit" label="Criar rascunho" icon="pi pi-check" [loading]="salvando()" [disabled]="form.invalid || salvando()" />
+      <p-button type="submit" label="Criar inventário" icon="pi pi-check" [loading]="salvando()" [disabled]="form.invalid || salvando()" />
     </div>
   </form>
 </p-dialog>

@@ -1,6 +1,6 @@
 package com.easyinventory.relatorio.application.usecase;
 
-import com.easyinventory.inventario.api.dto.DivergenciaItemResponse;
+import com.easyinventory.inventario.application.result.DivergenciaItemResult;
 import com.easyinventory.inventario.application.usecase.ListarDivergenciasUseCase;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
 import com.easyinventory.inventario.domain.model.Inventario;
@@ -31,7 +31,7 @@ public class ExportarRelatorioInventarioUseCase {
     @Transactional(readOnly = true)
     public byte[] executar(UUID inventarioId, UUID usuarioId) {
         Inventario inventario = validatorInventario.validarAcessoInventario(inventarioId, usuarioId);
-        List<DivergenciaItemResponse> itens = listarDivergenciasUseCase.executar(inventarioId, usuarioId);
+        List<DivergenciaItemResult> itens = listarDivergenciasUseCase.executar(inventarioId, usuarioId);
         return geradorRelatorioExcel.gerar(inventario, itens);
     }
 }

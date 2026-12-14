@@ -1,16 +1,15 @@
 package com.easyinventory.contagem.application.usecase;
 
-import com.easyinventory.contagem.api.dto.FinalizarContagemResponse;
+import com.easyinventory.contagem.application.result.FinalizarContagemResult;
 import com.easyinventory.contagem.application.validator.ValidatorContagem;
 import com.easyinventory.contagem.domain.model.Contagem;
-import com.easyinventory.contagem.domain.model.ContagemItem;
-import com.easyinventory.contagem.domain.model.StatusContagem;
-import com.easyinventory.contagem.domain.model.StatusContagemItem;
-import com.easyinventory.contagem.infrastructure.repository.ContagemItemRepository;
+import com.easyinventory.contagem.domain.model.ContagemRodada;
+import com.easyinventory.contagem.domain.model.StatusContagemLinha;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
+import com.easyinventory.contagem.infrastructure.repository.ContagemRodadaRepository;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
-import com.easyinventory.inventario.domain.model.InventarioItem;
-import com.easyinventory.inventario.infrastructure.repository.InventarioItemRepository;
+import com.easyinventory.inventario.domain.model.ItemInventario;
+import com.easyinventory.inventario.infrastructure.repository.ItemInventarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,130 +25,131 @@ import java.util.stream.Collectors;
 @Service
 public class FinalizarContagemUseCase {
 
-    private static final short ETAPA_1 = 1;
-    private static final short ETAPA_2 = 2;
-    private static final short ETAPA_3 = 3;
+    private static final short RODADA_1 = 1;
+    private static final short RODADA_2 = 2;
+    private static final short RODADA_3 = 3;
 
     private final ValidatorContagem validatorContagem;
     private final ValidatorInventario validatorInventario;
+    private final ContagemRodadaRepository contagemRodadaRepository;
     private final ContagemRepository contagemRepository;
-    private final ContagemItemRepository contagemItemRepository;
-    private final InventarioItemRepository inventarioItemRepository;
+    private final ItemInventarioRepository itemInventarioRepository;
 
     public FinalizarContagemUseCase(
             ValidatorContagem validatorContagem,
             ValidatorInventario validatorInventario,
+            ContagemRodadaRepository contagemRodadaRepository,
             ContagemRepository contagemRepository,
-            ContagemItemRepository contagemItemRepository,
-            InventarioItemRepository inventarioItemRepository
+            ItemInventarioRepository itemInventarioRepository
     ) {
         this.validatorContagem = validatorContagem;
         this.validatorInventario = validatorInventario;
+        this.contagemRodadaRepository = contagemRodadaRepository;
         this.contagemRepository = contagemRepository;
-        this.contagemItemRepository = contagemItemRepository;
-        this.inventarioItemRepository = inventarioItemRepository;
+        this.itemInventarioRepository = itemInventarioRepository;
     }
 
     @Transactional
-    public FinalizarContagemResponse executar(UUID contagemId, UUID usuarioId) {
-        Contagem contagem = validatorContagem.validarContagemAberta(contagemId);
-        validatorInventario.validarAcessoInventario(contagem.getInventarioId(), usuarioId);
+    public FinalizarContagemResult executar(UUID rodadaId, UUID usuarioId) {
+        ContagemRodada rodada = validatorContagem.validarRodadaAberta(rodadaId);
+        validatorInventario.validarAcessoInventario(rodada.getInventarioId(), usuarioId);
 
-        List<ContagemItem> itensEtapa = contagemItemRepository.findByContagemId(contagemId);
-        validatorContagem.validarTodosItensContados(itensEtapa);
+        List<Contagem> linhasRodada = contagemRepository.findByRodadaId(rodadaId);
+        validatorContagem.validarTodosItensContados(linhasRodada);
 
-        Map<UUID, InventarioItem> invItensPorId = carregarInventarioItens(contagem.getInventarioId());
-        Map<UUID, Map<Short, Integer>> historico = carregarHistoricoQuantidades(contagem.getInventarioId());
+        Map<UUID, ItemInventario> itensPorId = carregarItens(rodada.getInventarioId());
+        Map<UUID, Map<Short, Integer>> historico = carregarHistorico(rodada.getInventarioId());
         OffsetDateTime agora = OffsetDateTime.now();
 
-        List<InventarioItem> paraRecontagem = new ArrayList<>();
+        List<ItemInventario> paraRecontagem = new ArrayList<>();
         int validados = 0;
         int analiseSupervisor = 0;
 
-        for (ContagemItem itemContagem : itensEtapa) {
-            InventarioItem invItem = invItensPorId.get(itemContagem.getInventarioItemId());
-            int qtdAtual = itemContagem.getQuantidadeContada();
-            Map<Short, Integer> rodadas = historico.getOrDefault(invItem.getId(), Map.of());
+        for (Contagem linha : linhasRodada) {
+            ItemInventario item = itensPorId.get(linha.getItemInventarioId());
+            int qtdAtual = linha.getQuantidade();
+            Map<Short, Integer> rodadas = historico.getOrDefault(item.getId(), Map.of());
 
-            if (concordaNaEtapa(contagem.getNumeroEtapa(), invItem.getQuantidadeOriginal(), rodadas, qtdAtual)) {
-                invItem.validarNaEtapa(qtdAtual, contagem.getNumeroEtapa(), usuarioId, agora);
+            if (concordaNaRodada(rodada.getNumeroContagem(), item.getQuantidadeSistema(), rodadas, qtdAtual)) {
+                item.validarNaRodada(qtdAtual, rodada.getNumeroContagem());
                 validados++;
-            } else if (contagem.getNumeroEtapa() < ETAPA_3) {
-                invItem.enviarParaRecontagem((short) (contagem.getNumeroEtapa() + 1));
-                paraRecontagem.add(invItem);
+            } else if (rodada.getNumeroContagem() < RODADA_3) {
+                item.enviarParaRecontagem();
+                paraRecontagem.add(item);
             } else {
-                invItem.enviarParaAnaliseSupervisor();
+                item.enviarParaAnaliseSupervisor();
                 analiseSupervisor++;
             }
         }
 
-        contagem.encerrar(usuarioId, agora);
-        contagemRepository.save(contagem);
-        inventarioItemRepository.saveAll(invItensPorId.values());
+        rodada.fechar(usuarioId, agora);
+        contagemRodadaRepository.save(rodada);
+        itemInventarioRepository.saveAll(itensPorId.values());
 
-        Short proximaEtapa = null;
+        Short proximaRodada = null;
         if (!paraRecontagem.isEmpty()) {
-            proximaEtapa = (short) (contagem.getNumeroEtapa() + 1);
-            criarProximaEtapa(contagem.getInventarioId(), proximaEtapa, paraRecontagem, agora);
+            proximaRodada = (short) (rodada.getNumeroContagem() + 1);
+            criarProximaRodada(rodada.getInventarioId(), proximaRodada, paraRecontagem, agora);
         }
 
-        return new FinalizarContagemResponse(
-                contagemId,
-                contagem.getNumeroEtapa(),
+        return new FinalizarContagemResult(
+                rodadaId,
+                rodada.getNumeroContagem(),
                 validados,
                 paraRecontagem.size(),
                 analiseSupervisor,
-                proximaEtapa
+                proximaRodada
         );
     }
 
-    private boolean concordaNaEtapa(short etapa, int esperado, Map<Short, Integer> rodadas, int qtdAtual) {
-        if (etapa == ETAPA_1) {
-            return qtdAtual == esperado;
+    private boolean concordaNaRodada(short numero, int sistema, Map<Short, Integer> rodadas, int qtdAtual) {
+        if (numero == RODADA_1) {
+            return qtdAtual == sistema;
         }
-        if (etapa == ETAPA_2) {
-            Integer c1 = rodadas.get(ETAPA_1);
+        if (numero == RODADA_2) {
+            Integer c1 = rodadas.get(RODADA_1);
             return c1 != null && qtdAtual == c1;
         }
-        Integer c1 = rodadas.get(ETAPA_1);
-        Integer c2 = rodadas.get(ETAPA_2);
+        Integer c1 = rodadas.get(RODADA_1);
+        Integer c2 = rodadas.get(RODADA_2);
         return (c1 != null && qtdAtual == c1) || (c2 != null && qtdAtual == c2);
     }
 
-    private void criarProximaEtapa(UUID inventarioId, short proximaEtapa, List<InventarioItem> itens, OffsetDateTime agora) {
-        Contagem nova = contagemRepository.save(new Contagem(
+    private void criarProximaRodada(UUID inventarioId, short proxima, List<ItemInventario> itens, OffsetDateTime agora) {
+        ContagemRodada nova = contagemRodadaRepository.save(new ContagemRodada(
                 UUID.randomUUID(),
                 inventarioId,
-                proximaEtapa,
-                StatusContagem.ABERTA,
-                agora
+                proxima,
+                false,
+                agora,
+                null,
+                null
         ));
-        List<ContagemItem> novosItens = itens.stream()
-                .map(invItem -> new ContagemItem(
+        List<Contagem> novasLinhas = itens.stream()
+                .map(item -> new Contagem(
                         UUID.randomUUID(),
+                        item.getId(),
+                        inventarioId,
                         nova.getId(),
-                        invItem.getId(),
+                        proxima,
                         null,
-                        StatusContagemItem.PENDENTE
+                        StatusContagemLinha.PENDENTE
                 ))
                 .toList();
-        contagemItemRepository.saveAll(novosItens);
+        contagemRepository.saveAll(novasLinhas);
     }
 
-    private Map<UUID, InventarioItem> carregarInventarioItens(UUID inventarioId) {
-        return inventarioItemRepository.findByInventarioIdOrderByDescricaoSnapshotAsc(inventarioId).stream()
-                .collect(Collectors.toMap(InventarioItem::getId, Function.identity()));
+    private Map<UUID, ItemInventario> carregarItens(UUID inventarioId) {
+        return itemInventarioRepository.findByInventarioIdOrderByLinhaAsc(inventarioId).stream()
+                .collect(Collectors.toMap(ItemInventario::getId, Function.identity()));
     }
 
-    private Map<UUID, Map<Short, Integer>> carregarHistoricoQuantidades(UUID inventarioId) {
+    private Map<UUID, Map<Short, Integer>> carregarHistorico(UUID inventarioId) {
         Map<UUID, Map<Short, Integer>> historico = new HashMap<>();
-        List<Contagem> contagens = contagemRepository.findByInventarioIdOrderByNumeroEtapaAsc(inventarioId);
-        for (Contagem c : contagens) {
-            for (ContagemItem ci : contagemItemRepository.findByContagemId(c.getId())) {
-                if (ci.getQuantidadeContada() != null) {
-                    historico.computeIfAbsent(ci.getInventarioItemId(), k -> new HashMap<>())
-                            .put(c.getNumeroEtapa(), ci.getQuantidadeContada());
-                }
+        for (Contagem c : contagemRepository.findByInventarioId(inventarioId)) {
+            if (c.getQuantidade() != null) {
+                historico.computeIfAbsent(c.getItemInventarioId(), k -> new HashMap<>())
+                        .put(c.getNumeroContagem(), c.getQuantidade());
             }
         }
         return historico;

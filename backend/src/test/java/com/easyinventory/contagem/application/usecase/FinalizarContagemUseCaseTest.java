@@ -1,17 +1,16 @@
 package com.easyinventory.contagem.application.usecase;
 
-import com.easyinventory.contagem.api.dto.FinalizarContagemResponse;
+import com.easyinventory.contagem.application.result.FinalizarContagemResult;
 import com.easyinventory.contagem.application.validator.ValidatorContagem;
 import com.easyinventory.contagem.domain.model.Contagem;
-import com.easyinventory.contagem.domain.model.ContagemItem;
-import com.easyinventory.contagem.domain.model.StatusContagem;
-import com.easyinventory.contagem.domain.model.StatusContagemItem;
-import com.easyinventory.contagem.infrastructure.repository.ContagemItemRepository;
+import com.easyinventory.contagem.domain.model.ContagemRodada;
+import com.easyinventory.contagem.domain.model.StatusContagemLinha;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
+import com.easyinventory.contagem.infrastructure.repository.ContagemRodadaRepository;
 import com.easyinventory.inventario.application.validator.ValidatorInventario;
-import com.easyinventory.inventario.domain.model.InventarioItem;
+import com.easyinventory.inventario.domain.model.ItemInventario;
 import com.easyinventory.inventario.domain.model.StatusInventarioItem;
-import com.easyinventory.inventario.infrastructure.repository.InventarioItemRepository;
+import com.easyinventory.inventario.infrastructure.repository.ItemInventarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,13 +35,13 @@ class FinalizarContagemUseCaseTest {
     private ValidatorInventario validatorInventario;
 
     @Mock
+    private ContagemRodadaRepository contagemRodadaRepository;
+
+    @Mock
     private ContagemRepository contagemRepository;
 
     @Mock
-    private ContagemItemRepository contagemItemRepository;
-
-    @Mock
-    private InventarioItemRepository inventarioItemRepository;
+    private ItemInventarioRepository itemInventarioRepository;
 
     private FinalizarContagemUseCase useCase;
 
@@ -51,38 +50,38 @@ class FinalizarContagemUseCaseTest {
         useCase = new FinalizarContagemUseCase(
                 validatorContagem,
                 validatorInventario,
+                contagemRodadaRepository,
                 contagemRepository,
-                contagemItemRepository,
-                inventarioItemRepository
+                itemInventarioRepository
         );
     }
 
     @Test
-    void deveValidarConferenteEEnviarDivergenteParaEtapa2() {
+    void deveValidarConferenteEEnviarDivergenteParaRodada2() {
         UUID invId = UUID.randomUUID();
-        UUID c1Id = UUID.randomUUID();
+        UUID r1Id = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        Contagem c1 = new Contagem(c1Id, invId, (short) 1, StatusContagem.EM_ANDAMENTO, OffsetDateTime.now());
-        InventarioItem ok = new InventarioItem(UUID.randomUUID(), invId, UUID.randomUUID(), null, "Calça", 20, StatusInventarioItem.EM_CONTAGEM);
-        InventarioItem div = new InventarioItem(UUID.randomUUID(), invId, UUID.randomUUID(), null, "Camiseta", 15, StatusInventarioItem.EM_CONTAGEM);
+        ContagemRodada r1 = new ContagemRodada(r1Id, invId, (short) 1, false, OffsetDateTime.now(), null, null);
+        ItemInventario ok = new ItemInventario(UUID.randomUUID(), invId, "7891", "S1", "Calça", 20, "UN", "A-01", 2, StatusInventarioItem.EM_CONTAGEM);
+        ItemInventario div = new ItemInventario(UUID.randomUUID(), invId, "7892", "S2", "Camiseta", 15, "UN", "A-02", 3, StatusInventarioItem.EM_CONTAGEM);
 
-        ContagemItem ciOk = new ContagemItem(UUID.randomUUID(), c1Id, ok.getId(), UUID.randomUUID(), StatusContagemItem.CONTADO);
-        ciOk.registrarContagem(20, userId, OffsetDateTime.now());
-        ContagemItem ciDiv = new ContagemItem(UUID.randomUUID(), c1Id, div.getId(), UUID.randomUUID(), StatusContagemItem.CONTADO);
-        ciDiv.registrarContagem(10, userId, OffsetDateTime.now());
+        Contagem cOk = new Contagem(UUID.randomUUID(), ok.getId(), invId, r1Id, (short) 1, userId, StatusContagemLinha.PENDENTE);
+        cOk.registrarQuantidade(20, UUID.randomUUID(), null, OffsetDateTime.now());
+        Contagem cDiv = new Contagem(UUID.randomUUID(), div.getId(), invId, r1Id, (short) 1, userId, StatusContagemLinha.PENDENTE);
+        cDiv.registrarQuantidade(10, UUID.randomUUID(), null, OffsetDateTime.now());
 
-        when(validatorContagem.validarContagemAberta(c1Id)).thenReturn(c1);
-        when(contagemItemRepository.findByContagemId(c1Id)).thenReturn(List.of(ciOk, ciDiv));
-        when(inventarioItemRepository.findByInventarioIdOrderByDescricaoSnapshotAsc(invId)).thenReturn(List.of(ok, div));
-        when(contagemRepository.findByInventarioIdOrderByNumeroEtapaAsc(invId)).thenReturn(List.of(c1));
-        when(contagemRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(validatorContagem.validarRodadaAberta(r1Id)).thenReturn(r1);
+        when(contagemRepository.findByRodadaId(r1Id)).thenReturn(List.of(cOk, cDiv));
+        when(itemInventarioRepository.findByInventarioIdOrderByLinhaAsc(invId)).thenReturn(List.of(ok, div));
+        when(contagemRepository.findByInventarioId(invId)).thenReturn(List.of(cOk, cDiv));
+        when(contagemRodadaRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        FinalizarContagemResponse res = useCase.executar(c1Id, userId);
+        FinalizarContagemResult res = useCase.executar(r1Id, userId);
 
         assertEquals(1, res.getItensValidados());
-        assertEquals(1, res.getItensEnviadosRecontagem());
-        assertEquals((short) 2, res.getProximaEtapaCriada());
+        assertEquals(1, res.getItensParaRecontagem());
+        assertEquals((short) 2, res.getProximaRodada());
         assertEquals(StatusInventarioItem.VALIDADO, ok.getStatus());
         assertEquals(StatusInventarioItem.RECONTAGEM, div.getStatus());
     }
@@ -90,32 +89,26 @@ class FinalizarContagemUseCaseTest {
     @Test
     void deveEnviarParaAnaliseSupervisorQuandoTresContagensForemDistintas() {
         UUID invId = UUID.randomUUID();
-        UUID c1Id = UUID.randomUUID();
-        UUID c2Id = UUID.randomUUID();
-        UUID c3Id = UUID.randomUUID();
+        UUID r3Id = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        Contagem c1 = new Contagem(c1Id, invId, (short) 1, StatusContagem.ENCERRADA, OffsetDateTime.now());
-        Contagem c2 = new Contagem(c2Id, invId, (short) 2, StatusContagem.ENCERRADA, OffsetDateTime.now());
-        Contagem c3 = new Contagem(c3Id, invId, (short) 3, StatusContagem.EM_ANDAMENTO, OffsetDateTime.now());
-        InventarioItem item = new InventarioItem(UUID.randomUUID(), invId, UUID.randomUUID(), null, "Tênis", 30, StatusInventarioItem.RECONTAGEM);
+        ContagemRodada r3 = new ContagemRodada(r3Id, invId, (short) 3, false, OffsetDateTime.now(), null, null);
+        ItemInventario item = new ItemInventario(UUID.randomUUID(), invId, "7893", "S3", "Tênis", 30, "UN", "B-01", 2, StatusInventarioItem.RECONTAGEM);
 
-        ContagemItem ci1 = new ContagemItem(UUID.randomUUID(), c1Id, item.getId(), UUID.randomUUID(), StatusContagemItem.CONTADO);
-        ci1.registrarContagem(28, userId, OffsetDateTime.now());
-        ContagemItem ci2 = new ContagemItem(UUID.randomUUID(), c2Id, item.getId(), UUID.randomUUID(), StatusContagemItem.CONTADO);
-        ci2.registrarContagem(29, userId, OffsetDateTime.now());
-        ContagemItem ci3 = new ContagemItem(UUID.randomUUID(), c3Id, item.getId(), UUID.randomUUID(), StatusContagemItem.CONTADO);
-        ci3.registrarContagem(27, userId, OffsetDateTime.now());
+        Contagem c1 = new Contagem(UUID.randomUUID(), item.getId(), invId, UUID.randomUUID(), (short) 1, userId, StatusContagemLinha.CONTADO);
+        c1.registrarQuantidade(28, UUID.randomUUID(), null, OffsetDateTime.now());
+        Contagem c2 = new Contagem(UUID.randomUUID(), item.getId(), invId, UUID.randomUUID(), (short) 2, userId, StatusContagemLinha.CONTADO);
+        c2.registrarQuantidade(29, UUID.randomUUID(), null, OffsetDateTime.now());
+        Contagem c3 = new Contagem(UUID.randomUUID(), item.getId(), invId, r3Id, (short) 3, userId, StatusContagemLinha.CONTADO);
+        c3.registrarQuantidade(27, UUID.randomUUID(), null, OffsetDateTime.now());
 
-        when(validatorContagem.validarContagemAberta(c3Id)).thenReturn(c3);
-        when(contagemItemRepository.findByContagemId(c1Id)).thenReturn(List.of(ci1));
-        when(contagemItemRepository.findByContagemId(c2Id)).thenReturn(List.of(ci2));
-        when(contagemItemRepository.findByContagemId(c3Id)).thenReturn(List.of(ci3));
-        when(inventarioItemRepository.findByInventarioIdOrderByDescricaoSnapshotAsc(invId)).thenReturn(List.of(item));
-        when(contagemRepository.findByInventarioIdOrderByNumeroEtapaAsc(invId)).thenReturn(List.of(c1, c2, c3));
-        when(contagemRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(validatorContagem.validarRodadaAberta(r3Id)).thenReturn(r3);
+        when(contagemRepository.findByRodadaId(r3Id)).thenReturn(List.of(c3));
+        when(itemInventarioRepository.findByInventarioIdOrderByLinhaAsc(invId)).thenReturn(List.of(item));
+        when(contagemRepository.findByInventarioId(invId)).thenReturn(List.of(c1, c2, c3));
+        when(contagemRodadaRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        FinalizarContagemResponse res = useCase.executar(c3Id, userId);
+        FinalizarContagemResult res = useCase.executar(r3Id, userId);
 
         assertEquals(0, res.getItensValidados());
         assertEquals(1, res.getItensAnaliseSupervisor());

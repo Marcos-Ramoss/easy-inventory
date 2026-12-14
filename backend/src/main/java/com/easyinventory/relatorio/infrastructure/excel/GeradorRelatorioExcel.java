@@ -1,7 +1,9 @@
 package com.easyinventory.relatorio.infrastructure.excel;
 
-import com.easyinventory.inventario.api.dto.DivergenciaItemResponse;
+import com.easyinventory.inventario.application.result.DivergenciaItemResult;
 import com.easyinventory.inventario.domain.model.Inventario;
+import com.easyinventory.inventario.domain.model.ItemInventario;
+import com.easyinventory.inventario.domain.model.StatusInventarioItem;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -14,11 +16,11 @@ import java.util.List;
 @Component
 public class GeradorRelatorioExcel {
 
-    public byte[] gerar(Inventario inventario, List<DivergenciaItemResponse> itens) {
+    public byte[] gerar(Inventario inventario, List<DivergenciaItemResult> itens) {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             preencherAbaResumo(workbook.createSheet("Resumo"), inventario, itens);
             preencherAbaResultado(workbook.createSheet("Resultado"), itens);
-            preencherAbaHistorico(workbook.createSheet("Histórico de Contagens"), itens);
+            preencherAbaHistorico(workbook.createSheet("Histórico de Rodadas"), itens);
             workbook.write(out);
             return out.toByteArray();
         } catch (IOException ex) {
@@ -26,75 +28,85 @@ public class GeradorRelatorioExcel {
         }
     }
 
-    private void preencherAbaResumo(Sheet sheet, Inventario inventario, List<DivergenciaItemResponse> itens) {
-        int esperadoTotal = itens.stream().mapToInt(DivergenciaItemResponse::getQuantidadeOriginal).sum();
+    private void preencherAbaResumo(Sheet sheet, Inventario inventario, List<DivergenciaItemResult> itens) {
+        int sistemaTotal = itens.stream().mapToInt(r -> r.getItem().getQuantidadeSistema()).sum();
         int validadoTotal = itens.stream()
-                .filter(i -> i.getQuantidadeValidada() != null)
-                .mapToInt(DivergenciaItemResponse::getQuantidadeValidada)
+                .filter(r -> r.getItem().getQuantidadeValidada() != null)
+                .mapToInt(r -> r.getItem().getQuantidadeValidada())
                 .sum();
         int faltas = itens.stream()
-                .filter(i -> i.getDiferenca() != null && i.getDiferenca() < 0)
-                .mapToInt(i -> Math.abs(i.getDiferenca()))
+                .filter(r -> r.getDiferenca() != null && r.getDiferenca() < 0)
+                .mapToInt(r -> Math.abs(r.getDiferenca()))
                 .sum();
         int sobras = itens.stream()
-                .filter(i -> i.getDiferenca() != null && i.getDiferenca() > 0)
-                .mapToInt(DivergenciaItemResponse::getDiferenca)
+                .filter(r -> r.getDiferenca() != null && r.getDiferenca() > 0)
+                .mapToInt(DivergenciaItemResult::getDiferenca)
                 .sum();
-        long validadosCount = itens.stream().filter(i -> "VALIDADO".equals(i.getStatus())).count();
+        long validadosCount = itens.stream()
+                .filter(r -> r.getItem().getStatus() == StatusInventarioItem.VALIDADO)
+                .count();
 
         criarLinhaChaveValor(sheet, 0, "Inventário", inventario.getDescricao());
-        criarLinhaChaveValor(sheet, 1, "Data de Referência", inventario.getDataReferencia().toString());
+        criarLinhaChaveValor(sheet, 1, "Data", inventario.getData().toString());
         criarLinhaChaveValor(sheet, 2, "Status", inventario.getStatus().name());
         criarLinhaChaveValor(sheet, 3, "Total de SKUs", String.valueOf(itens.size()));
         criarLinhaChaveValor(sheet, 4, "SKUs Validados", String.valueOf(validadosCount));
-        criarLinhaChaveValor(sheet, 5, "Unidades Esperadas", String.valueOf(esperadoTotal));
-        criarLinhaChaveValor(sheet, 6, "Unidades Validadas", String.valueOf(validadoTotal));
+        criarLinhaChaveValor(sheet, 5, "Quantidade Sistema", String.valueOf(sistemaTotal));
+        criarLinhaChaveValor(sheet, 6, "Quantidade Validada", String.valueOf(validadoTotal));
         criarLinhaChaveValor(sheet, 7, "Faltas (unidades)", String.valueOf(faltas));
         criarLinhaChaveValor(sheet, 8, "Sobras (unidades)", String.valueOf(sobras));
-        criarLinhaChaveValor(sheet, 9, "Saldo Líquido", String.valueOf(validadoTotal - esperadoTotal));
+        criarLinhaChaveValor(sheet, 9, "Saldo Líquido", String.valueOf(validadoTotal - sistemaTotal));
     }
 
-    private void preencherAbaResultado(Sheet sheet, List<DivergenciaItemResponse> itens) {
+    private void preencherAbaResultado(Sheet sheet, List<DivergenciaItemResult> itens) {
         Row header = sheet.createRow(0);
-        header.createCell(0).setCellValue("Produto");
-        header.createCell(1).setCellValue("Esperado");
-        header.createCell(2).setCellValue("Validado");
-        header.createCell(3).setCellValue("Diferença");
-        header.createCell(4).setCellValue("Etapa Validação");
-        header.createCell(5).setCellValue("Status");
+        header.createCell(0).setCellValue("Código");
+        header.createCell(1).setCellValue("Nome");
+        header.createCell(2).setCellValue("Endereço");
+        header.createCell(3).setCellValue("Qtd. Sistema");
+        header.createCell(4).setCellValue("Qtd. Validada");
+        header.createCell(5).setCellValue("Diferença");
+        header.createCell(6).setCellValue("Rodada Validação");
+        header.createCell(7).setCellValue("Status");
 
         int rowIdx = 1;
-        for (DivergenciaItemResponse item : itens) {
+        for (DivergenciaItemResult res : itens) {
+            ItemInventario item = res.getItem();
             Row row = sheet.createRow(rowIdx++);
-            row.createCell(0).setCellValue(item.getDescricao());
-            row.createCell(1).setCellValue(item.getQuantidadeOriginal());
-            setIntOrBlank(row, 2, item.getQuantidadeValidada());
-            setIntOrBlank(row, 3, item.getDiferenca());
-            row.createCell(4).setCellValue(item.getEtapaValidacao() != null ? item.getEtapaValidacao() + "ª" : "");
-            row.createCell(5).setCellValue(item.getStatus());
+            row.createCell(0).setCellValue(item.getCodigo());
+            row.createCell(1).setCellValue(item.getNome());
+            row.createCell(2).setCellValue(item.getEndereco() != null ? item.getEndereco() : "");
+            row.createCell(3).setCellValue(item.getQuantidadeSistema());
+            setIntOrBlank(row, 4, item.getQuantidadeValidada());
+            setIntOrBlank(row, 5, res.getDiferenca());
+            row.createCell(6).setCellValue(item.getRodadaValidacao() != null ? item.getRodadaValidacao() + "ª" : "");
+            row.createCell(7).setCellValue(item.getStatus().name());
         }
     }
 
-    private void preencherAbaHistorico(Sheet sheet, List<DivergenciaItemResponse> itens) {
+    private void preencherAbaHistorico(Sheet sheet, List<DivergenciaItemResult> itens) {
         Row header = sheet.createRow(0);
-        header.createCell(0).setCellValue("Produto");
-        header.createCell(1).setCellValue("Esperado");
-        header.createCell(2).setCellValue("1ª Contagem");
-        header.createCell(3).setCellValue("2ª Contagem");
-        header.createCell(4).setCellValue("3ª Contagem");
-        header.createCell(5).setCellValue("Validado");
-        header.createCell(6).setCellValue("Status");
+        header.createCell(0).setCellValue("Código");
+        header.createCell(1).setCellValue("Nome");
+        header.createCell(2).setCellValue("Qtd. Sistema");
+        header.createCell(3).setCellValue("1ª Rodada");
+        header.createCell(4).setCellValue("2ª Rodada");
+        header.createCell(5).setCellValue("3ª Rodada");
+        header.createCell(6).setCellValue("Validado");
+        header.createCell(7).setCellValue("Status");
 
         int rowIdx = 1;
-        for (DivergenciaItemResponse item : itens) {
+        for (DivergenciaItemResult res : itens) {
+            ItemInventario item = res.getItem();
             Row row = sheet.createRow(rowIdx++);
-            row.createCell(0).setCellValue(item.getDescricao());
-            row.createCell(1).setCellValue(item.getQuantidadeOriginal());
-            setIntOrBlank(row, 2, item.getContagem1());
-            setIntOrBlank(row, 3, item.getContagem2());
-            setIntOrBlank(row, 4, item.getContagem3());
-            setIntOrBlank(row, 5, item.getQuantidadeValidada());
-            row.createCell(6).setCellValue(item.getStatus());
+            row.createCell(0).setCellValue(item.getCodigo());
+            row.createCell(1).setCellValue(item.getNome());
+            row.createCell(2).setCellValue(item.getQuantidadeSistema());
+            setIntOrBlank(row, 3, res.getRodada1());
+            setIntOrBlank(row, 4, res.getRodada2());
+            setIntOrBlank(row, 5, res.getRodada3());
+            setIntOrBlank(row, 6, item.getQuantidadeValidada());
+            row.createCell(7).setCellValue(item.getStatus().name());
         }
     }
 

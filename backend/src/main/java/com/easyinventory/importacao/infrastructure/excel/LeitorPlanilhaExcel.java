@@ -86,11 +86,12 @@ public class LeitorPlanilhaExcel implements LeitorPlanilhaStrategy {
 
             linhas.add(validadorLinhaPlanilha.construirLinha(
                     i + 1,
-                    lerTexto(row, colunas.get(ValidadorLinhaPlanilha.COL_CODIGO_BARRAS), formatter),
+                    lerTexto(row, colunas.get(ValidadorLinhaPlanilha.COL_CODIGO), formatter),
                     lerTexto(row, colunas.get(ValidadorLinhaPlanilha.COL_SKU), formatter),
-                    lerTexto(row, colunas.get(ValidadorLinhaPlanilha.COL_PRODUTO), formatter),
+                    lerTexto(row, colunas.get(ValidadorLinhaPlanilha.COL_NOME), formatter),
                     lerTexto(row, colunas.get(ValidadorLinhaPlanilha.COL_QUANTIDADE), formatter),
-                    lerTexto(row, colunas.get(ValidadorLinhaPlanilha.COL_LOCAL), formatter),
+                    lerTexto(row, colunas.get(ValidadorLinhaPlanilha.COL_UNIDADE), formatter),
+                    lerTexto(row, colunas.get(ValidadorLinhaPlanilha.COL_ENDERECO), formatter),
                     chavesVistas
             ));
         }

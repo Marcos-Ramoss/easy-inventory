@@ -10,8 +10,8 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { EmpresaDto, EstoqueDto } from '../../../empresa/models/empresa.models';
-import { EmpresaService } from '../../../empresa/services/empresa.service';
+import { ClienteDto } from '../../../cliente/models/cliente.models';
+import { ClienteService } from '../../../cliente/services/cliente.service';
 import { InventarioDto } from '../../models/inventario.models';
 import { InventarioService } from '../../services/inventario.service';
 
@@ -35,49 +35,43 @@ import { InventarioService } from '../../services/inventario.service';
   styleUrl: './inventarios.component.scss'
 })
 export class InventariosComponent implements OnInit {
-  private readonly empresaService = inject(EmpresaService);
+  private readonly clienteService = inject(ClienteService);
   private readonly inventarioService = inject(InventarioService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
 
-  readonly empresas = signal<EmpresaDto[]>([]);
-  readonly estoques = signal<EstoqueDto[]>([]);
+  readonly clientes = signal<ClienteDto[]>([]);
   readonly inventarios = signal<InventarioDto[]>([]);
   readonly carregando = signal(false);
   readonly salvando = signal(false);
   readonly erro = signal<string | null>(null);
 
-  empresaSelecionadaId: string | null = null;
+  clienteSelecionadoId: string | null = null;
   modalVisivel = false;
 
   readonly form = this.fb.nonNullable.group({
-    estoqueId: ['', Validators.required],
     descricao: ['', Validators.required],
-    dataReferencia: [new Date().toISOString().slice(0, 10), Validators.required]
+    data: [new Date().toISOString().slice(0, 10), Validators.required]
   });
 
   ngOnInit(): void {
-    this.empresaService.listarMinhas().subscribe({
+    this.clienteService.listar().subscribe({
       next: (lista) => {
-        this.empresas.set(lista);
+        this.clientes.set(lista);
         if (lista.length > 0) {
-          this.empresaSelecionadaId = lista[0].id;
-          this.aoSelecionarEmpresa(lista[0].id);
+          this.clienteSelecionadoId = lista[0].id;
+          this.aoSelecionarCliente(lista[0].id);
         }
       },
-      error: () => this.erro.set('Não foi possível carregar as empresas vinculadas.')
+      error: () => this.erro.set('Não foi possível carregar os clientes.')
     });
   }
 
-  aoSelecionarEmpresa(empresaId: string): void {
+  aoSelecionarCliente(clienteId: string): void {
     this.carregando.set(true);
     this.erro.set(null);
 
-    this.empresaService.listarEstoques(empresaId).subscribe({
-      next: (lista) => this.estoques.set(lista)
-    });
-
-    this.inventarioService.listar(empresaId).subscribe({
+    this.inventarioService.listar(clienteId).subscribe({
       next: (lista) => {
         this.inventarios.set(lista);
         this.carregando.set(false);
@@ -91,24 +85,22 @@ export class InventariosComponent implements OnInit {
 
   abrirModalNovo(): void {
     this.form.reset({
-      estoqueId: this.estoques()[0]?.id ?? '',
       descricao: '',
-      dataReferencia: new Date().toISOString().slice(0, 10)
+      data: new Date().toISOString().slice(0, 10)
     });
     this.modalVisivel = true;
   }
 
   criarInventario(): void {
-    if (this.form.invalid || !this.empresaSelecionadaId) return;
+    if (this.form.invalid || !this.clienteSelecionadoId) return;
 
     this.salvando.set(true);
     const val = this.form.getRawValue();
     this.inventarioService
       .criar({
-        empresaId: this.empresaSelecionadaId,
-        estoqueId: val.estoqueId,
+        clienteId: this.clienteSelecionadoId,
         descricao: val.descricao,
-        dataReferencia: val.dataReferencia
+        data: val.data
       })
       .subscribe({
         next: (criado) => {
@@ -129,8 +121,7 @@ export class InventariosComponent implements OnInit {
 
   severidadeStatus(status: string): 'info' | 'success' | 'warning' | 'danger' {
     switch (status) {
-      case 'PUBLICADO':
-      case 'ENCERRADO':
+      case 'FINALIZADO':
         return 'success';
       case 'EM_CONTAGEM':
         return 'warning';

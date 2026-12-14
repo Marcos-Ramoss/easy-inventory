@@ -2,6 +2,7 @@ package com.easyinventory.importacao.api.controller;
 
 import com.easyinventory.importacao.api.dto.ImportacaoConfirmacaoResponse;
 import com.easyinventory.importacao.api.dto.ImportacaoPreviewResponse;
+import com.easyinventory.importacao.application.mapper.ImportacaoMapper;
 import com.easyinventory.importacao.application.usecase.ConfirmarImportacaoUseCase;
 import com.easyinventory.importacao.application.usecase.PreVisualizarImportacaoUseCase;
 import org.springframework.http.MediaType;
@@ -23,13 +24,15 @@ public class ImportacaoController {
 
     private final PreVisualizarImportacaoUseCase preVisualizarImportacaoUseCase;
     private final ConfirmarImportacaoUseCase confirmarImportacaoUseCase;
+    private final ImportacaoMapper importacaoMapper;
 
     public ImportacaoController(
             PreVisualizarImportacaoUseCase preVisualizarImportacaoUseCase,
-            ConfirmarImportacaoUseCase confirmarImportacaoUseCase
-    ) {
+            ConfirmarImportacaoUseCase confirmarImportacaoUseCase,
+            ImportacaoMapper importacaoMapper) {
         this.preVisualizarImportacaoUseCase = preVisualizarImportacaoUseCase;
         this.confirmarImportacaoUseCase = confirmarImportacaoUseCase;
+        this.importacaoMapper = importacaoMapper;
     }
 
     @PostMapping(value = "/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -37,10 +40,11 @@ public class ImportacaoController {
     public ResponseEntity<ImportacaoPreviewResponse> preview(
             @PathVariable UUID inventarioId,
             @RequestPart("arquivo") MultipartFile arquivo,
-            Authentication authentication
-    ) {
+            Authentication authentication) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(preVisualizarImportacaoUseCase.executar(inventarioId, arquivo, usuarioId));
+        var command = importacaoMapper.toCommand(inventarioId, arquivo, usuarioId);
+        var resultado = preVisualizarImportacaoUseCase.executar(command);
+        return ResponseEntity.ok(importacaoMapper.toPreviewResponse(resultado));
     }
 
     @PostMapping(value = "/confirmar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -48,9 +52,10 @@ public class ImportacaoController {
     public ResponseEntity<ImportacaoConfirmacaoResponse> confirmar(
             @PathVariable UUID inventarioId,
             @RequestPart("arquivo") MultipartFile arquivo,
-            Authentication authentication
-    ) {
+            Authentication authentication) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(confirmarImportacaoUseCase.executar(inventarioId, arquivo, usuarioId));
+        var command = importacaoMapper.toCommand(inventarioId, arquivo, usuarioId);
+        var resultado = confirmarImportacaoUseCase.executar(command);
+        return ResponseEntity.ok(importacaoMapper.toConfirmacaoResponse(resultado));
     }
 }

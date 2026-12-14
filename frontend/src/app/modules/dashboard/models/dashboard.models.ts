@@ -1,15 +1,15 @@
 export interface ItemDashboardResumoDto {
   inventarioId: string;
   inventarioDescricao: string;
-  produto: string;
-  etapaAtual: number | null;
+  nome: string;
+  endereco: string | null;
   status: string;
 }
 
 export interface DashboardResumoDto {
-  empresaId: string;
+  clienteId: string;
   inventariosAtivos: number;
-  inventariosEncerrados: number;
+  inventariosFinalizados: number;
   totalItensPrevistos: number;
   itensValidados: number;
   itensPendentes: number;

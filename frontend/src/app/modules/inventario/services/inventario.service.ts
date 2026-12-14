@@ -16,8 +16,8 @@ import { InventarioRepository } from '../repositories/inventario.repository';
 export class InventarioService {
   private readonly inventarioRepository = inject(InventarioRepository);
 
-  listar(empresaId: string): Observable<InventarioDto[]> {
-    return this.inventarioRepository.listar(empresaId);
+  listar(clienteId: string): Observable<InventarioDto[]> {
+    return this.inventarioRepository.listar(clienteId);
   }
 
   criar(payload: CriarInventarioPayload): Observable<InventarioDto> {
@@ -28,8 +28,8 @@ export class InventarioService {
     return this.inventarioRepository.detalhar(id);
   }
 
-  publicar(id: string): Observable<InventarioDto> {
-    return this.inventarioRepository.publicar(id);
+  liberarParaContagem(id: string): Observable<InventarioDto> {
+    return this.inventarioRepository.liberarParaContagem(id);
   }
 
   previewImportacao(inventarioId: string, arquivo: File): Observable<ImportacaoPreviewDto> {
@@ -56,8 +56,8 @@ export class InventarioService {
     return this.inventarioRepository.resolverExcecao(inventarioId, itemId, payload);
   }
 
-  encerrar(inventarioId: string): Observable<InventarioDto> {
-    return this.inventarioRepository.encerrar(inventarioId);
+  finalizar(inventarioId: string): Observable<InventarioDto> {
+    return this.inventarioRepository.finalizar(inventarioId);
   }
 
   exportarRelatorioXlsx(inventarioId: string): Observable<Blob> {

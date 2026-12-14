@@ -7,5 +7,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface InventarioRepository extends JpaRepository<Inventario, UUID> {
-    List<Inventario> findByEmpresaIdOrderByCriadoEmDesc(UUID empresaId);
+    List<Inventario> findByClienteIdOrderByCriadoEmDesc(UUID clienteId);
 }

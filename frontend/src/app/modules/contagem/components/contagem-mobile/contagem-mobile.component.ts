@@ -12,7 +12,6 @@ import { TagModule } from 'primeng/tag';
 import {
   ItemContagemCegaDto,
   MinhaContagemDto,
-  OrigemMovimentoContagem,
   TipoMovimentoContagem
 } from '../../models/contagem.models';
 import { ContagemService } from '../../services/contagem.service';
@@ -46,25 +45,30 @@ export class ContagemMobileComponent implements OnInit {
   readonly carregandoLista = signal(true);
   readonly carregandoItens = signal(false);
   readonly salvando = signal(false);
+  readonly finalizando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly feedback = signal<string | null>(null);
 
-  contagemSelecionadaId: string | null = null;
+  rodadaSelecionadaId: string | null = null;
   codigoDigitado = '';
   quantidadeManual = '';
   scannerVisivel = false;
 
-  readonly contagemSelecionada = computed(() =>
-    this.minhasContagens().find((c) => c.contagemId === this.contagemSelecionadaId) ?? null
+  readonly rodadaSelecionada = computed(() =>
+    this.minhasContagens().find((c) => c.rodadaId === this.rodadaSelecionadaId) ?? null
   );
 
   readonly itemSelecionado = computed(() =>
-    this.itens().find((i) => i.contagemItemId === this.itemSelecionadoId()) ?? null
+    this.itens().find((i) => i.contagemId === this.itemSelecionadoId()) ?? null
+  );
+
+  readonly todosContados = computed(() =>
+    this.itens().length > 0 && this.itens().every((i) => i.quantidade !== null)
   );
 
   readonly progressoTexto = computed(() => {
     const total = this.itens().length;
-    const contados = this.itens().filter((i) => i.quantidadeContada !== null).length;
+    const contados = this.itens().filter((i) => i.quantidade !== null).length;
     return `${contados}/${total} registrados`;
   });
 
@@ -80,9 +84,9 @@ export class ContagemMobileComponent implements OnInit {
       next: (lista) => {
         this.minhasContagens.set(lista);
         this.carregandoLista.set(false);
-        if (lista.length > 0 && !this.contagemSelecionadaId) {
-          this.contagemSelecionadaId = lista[0].contagemId;
-          this.carregarItens(lista[0].contagemId);
+        if (lista.length > 0 && !this.rodadaSelecionadaId) {
+          this.rodadaSelecionadaId = lista[0].rodadaId;
+          this.carregarItens(lista[0].rodadaId);
         }
       },
       error: () => {
@@ -92,28 +96,22 @@ export class ContagemMobileComponent implements OnInit {
     });
   }
 
-  aoTrocarContagem(contagemId: string): void {
-    this.contagemSelecionadaId = contagemId;
+  aoTrocarRodada(rodadaId: string): void {
+    this.rodadaSelecionadaId = rodadaId;
     this.itemSelecionadoId.set(null);
-    this.carregarItens(contagemId);
+    this.carregarItens(rodadaId);
   }
 
-  recarregarAtual(): void {
-    if (this.contagemSelecionadaId) {
-      this.carregarItens(this.contagemSelecionadaId);
-    }
-  }
-
-  carregarItens(contagemId: string): void {
+  carregarItens(rodadaId: string): void {
     this.carregandoItens.set(true);
     this.erro.set(null);
 
-    this.contagemService.listarItensCegos(contagemId).subscribe({
+    this.contagemService.listarItensCegos(rodadaId).subscribe({
       next: (lista) => {
         this.itens.set(lista);
         this.carregandoItens.set(false);
         if (lista.length > 0 && !this.itemSelecionadoId()) {
-          this.itemSelecionadoId.set(lista[0].contagemItemId);
+          this.selecionarItem(lista[0]);
         }
       },
       error: (err) => {
@@ -124,8 +122,8 @@ export class ContagemMobileComponent implements OnInit {
   }
 
   selecionarItem(item: ItemContagemCegaDto): void {
-    this.itemSelecionadoId.set(item.contagemItemId);
-    this.quantidadeManual = item.quantidadeContada !== null ? String(item.quantidadeContada) : '';
+    this.itemSelecionadoId.set(item.contagemId);
+    this.quantidadeManual = item.quantidade !== null ? String(item.quantidade) : '';
   }
 
   buscarPorCodigo(): void {
@@ -140,10 +138,10 @@ export class ContagemMobileComponent implements OnInit {
     this.processarCodigoLido(codigo, 'CAMERA');
   }
 
-  private processarCodigoLido(codigo: string, origem: OrigemMovimentoContagem): void {
-    const encontrado = this.itens().find((i) => i.codigoBarras === codigo);
+  private processarCodigoLido(codigo: string, origem: string): void {
+    const encontrado = this.itens().find((i) => i.codigo === codigo);
     if (!encontrado) {
-      this.erro.set(`Código "${codigo}" não pertence à sua lista nesta etapa.`);
+      this.erro.set(`Código "${codigo}" não pertence à sua lista nesta rodada.`);
       return;
     }
     this.selecionarItem(encontrado);
@@ -151,7 +149,12 @@ export class ContagemMobileComponent implements OnInit {
   }
 
   aplicarAjusteManual(item: ItemContagemCegaDto): void {
-    const valor = Number(this.quantidadeManual);
+    const texto = String(this.quantidadeManual ?? '').trim();
+    if (texto === '') {
+      this.erro.set('Informe a quantidade contada.');
+      return;
+    }
+    const valor = Number(texto);
     if (!Number.isInteger(valor) || valor < 0) {
       this.erro.set('Informe uma quantidade inteira não negativa.');
       return;
@@ -163,34 +166,71 @@ export class ContagemMobileComponent implements OnInit {
     item: ItemContagemCegaDto,
     tipo: TipoMovimentoContagem,
     delta: number,
-    origem: OrigemMovimentoContagem = 'MANUAL'
+    observacao?: string
   ): void {
-    if (!this.contagemSelecionadaId) return;
+    if (!this.rodadaSelecionadaId) return;
 
     this.salvando.set(true);
     this.erro.set(null);
     this.feedback.set(null);
 
     this.contagemService
-      .registrarMovimento(this.contagemSelecionadaId, item.contagemItemId, tipo, delta, origem)
+      .registrarMovimento(this.rodadaSelecionadaId, item.contagemId, tipo, delta, observacao)
       .subscribe({
         next: (res) => {
           this.salvando.set(false);
           this.itens.update((lista) =>
             lista.map((i) =>
-              i.contagemItemId === res.contagemItemId
-                ? { ...i, quantidadeContada: res.quantidadeNova, status: res.statusItem }
+              i.contagemId === res.contagemId
+                ? { ...i, quantidade: res.quantidadeNova, status: res.statusItem }
                 : i
             )
           );
           this.quantidadeManual = String(res.quantidadeNova);
-          this.feedback.set(`${item.produto}: ${res.quantidadeNova} un registradas.`);
+          this.feedback.set(`${item.nome}: ${res.quantidadeNova} un registradas.`);
           if (navigator.vibrate) navigator.vibrate(40);
+          if (tipo === 'AJUSTE') {
+            this.avancarParaProximoPendente(res.contagemId);
+          }
         },
         error: (err) => {
           this.salvando.set(false);
-          this.erro.set(err?.error?.message ?? 'Erro ao registrar movimento.');
+          this.erro.set(err?.error?.message ?? 'Erro ao registrar quantidade.');
         }
       });
+  }
+
+  private avancarParaProximoPendente(contagemAtualId: string): void {
+    const lista = this.itens();
+    const indiceAtual = lista.findIndex((i) => i.contagemId === contagemAtualId);
+    const proximo =
+      lista.slice(indiceAtual + 1).find((i) => i.quantidade === null) ??
+      lista.slice(0, Math.max(0, indiceAtual)).find((i) => i.quantidade === null);
+
+    if (proximo) {
+      this.selecionarItem(proximo);
+    }
+  }
+
+  finalizarMinhaContagem(): void {
+    if (!this.rodadaSelecionadaId) return;
+
+    this.finalizando.set(true);
+    this.erro.set(null);
+    this.feedback.set(null);
+
+    this.contagemService.finalizarOperador(this.rodadaSelecionadaId).subscribe({
+      next: (atualizada) => {
+        this.finalizando.set(false);
+        this.minhasContagens.update((lista) =>
+          lista.map((c) => (c.rodadaId === atualizada.rodadaId ? atualizada : c))
+        );
+        this.feedback.set('Contagem finalizada! Obrigado.');
+      },
+      error: (err) => {
+        this.finalizando.set(false);
+        this.erro.set(err?.error?.message ?? 'Não foi possível finalizar a contagem.');
+      }
+    });
   }
 }

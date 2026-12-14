@@ -68,11 +68,12 @@ public class LeitorPlanilhaCsv implements LeitorPlanilhaStrategy {
             List<String> valores = separarColunas(line, separador);
             linhas.add(validadorLinhaPlanilha.construirLinha(
                     numeroLinha,
-                    obterValor(valores, colunas.get(ValidadorLinhaPlanilha.COL_CODIGO_BARRAS)),
+                    obterValor(valores, colunas.get(ValidadorLinhaPlanilha.COL_CODIGO)),
                     obterValor(valores, colunas.get(ValidadorLinhaPlanilha.COL_SKU)),
-                    obterValor(valores, colunas.get(ValidadorLinhaPlanilha.COL_PRODUTO)),
+                    obterValor(valores, colunas.get(ValidadorLinhaPlanilha.COL_NOME)),
                     obterValor(valores, colunas.get(ValidadorLinhaPlanilha.COL_QUANTIDADE)),
-                    obterValor(valores, colunas.get(ValidadorLinhaPlanilha.COL_LOCAL)),
+                    obterValor(valores, colunas.get(ValidadorLinhaPlanilha.COL_UNIDADE)),
+                    obterValor(valores, colunas.get(ValidadorLinhaPlanilha.COL_ENDERECO)),
                     chavesVistas
             ));
         }

@@ -12,7 +12,7 @@ import java.util.UUID;
 public class ItemDashboardResumoDto {
     private UUID inventarioId;
     private String inventarioDescricao;
-    private String produto;
-    private Short etapaAtual;
+    private String nome;
+    private String endereco;
     private String status;
 }
