@@ -4,9 +4,12 @@ import com.easyinventory.auth.domain.model.PerfilUsuario;
 import com.easyinventory.auth.domain.model.Usuario;
 import com.easyinventory.auth.infrastructure.repository.UsuarioRepository;
 import com.easyinventory.cliente.domain.exception.AcessoClienteNegadoException;
+import com.easyinventory.cliente.domain.exception.ClienteComVinculosException;
 import com.easyinventory.cliente.domain.exception.ClienteNaoEncontradoException;
 import com.easyinventory.cliente.domain.exception.CnpjJaCadastradoException;
+import com.easyinventory.cliente.domain.exception.UsuarioJaCadastradoException;
 import com.easyinventory.cliente.infrastructure.repository.ClienteRepository;
+import com.easyinventory.inventario.infrastructure.repository.InventarioRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
@@ -16,10 +19,16 @@ public class ValidatorCliente {
 
     private final ClienteRepository clienteRepository;
     private final UsuarioRepository usuarioRepository;
+    private final InventarioRepository inventarioRepository;
 
-    public ValidatorCliente(ClienteRepository clienteRepository, UsuarioRepository usuarioRepository) {
+    public ValidatorCliente(
+            ClienteRepository clienteRepository,
+            UsuarioRepository usuarioRepository,
+            InventarioRepository inventarioRepository
+    ) {
         this.clienteRepository = clienteRepository;
         this.usuarioRepository = usuarioRepository;
+        this.inventarioRepository = inventarioRepository;
     }
 
     public void validarAcessoCliente(UUID clienteId, UUID usuarioId) {
@@ -37,6 +46,9 @@ public class ValidatorCliente {
     public void validarUsuarioPertenceAoCliente(UUID clienteId, UUID usuarioId) {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new AcessoClienteNegadoException("Usuário não encontrado."));
+        if (!usuario.isAtivo()) {
+            throw new AcessoClienteNegadoException("Usuário selecionado está inativo.");
+        }
         if (!clienteId.equals(usuario.getClienteId()) && usuario.getPerfil() != PerfilUsuario.ADMIN) {
             throw new AcessoClienteNegadoException("Usuário selecionado não pertence a este cliente.");
         }
@@ -51,6 +63,22 @@ public class ValidatorCliente {
                 : clienteRepository.existsByCnpjAndIdNot(cnpjNormalizado, clienteIdIgnorado);
         if (jaExiste) {
             throw new CnpjJaCadastradoException("Já existe um cliente cadastrado com este CNPJ.");
+        }
+    }
+
+    public void validarEmailDisponivel(String emailNormalizado) {
+        if (usuarioRepository.findByEmailIgnoreCase(emailNormalizado).isPresent()) {
+            throw new UsuarioJaCadastradoException("Já existe um usuário cadastrado com este e-mail.");
+        }
+    }
+
+    public void validarExclusaoSemVinculos(UUID clienteId) {
+        boolean possuiUsuarios = !usuarioRepository.findByClienteIdOrderByNomeAsc(clienteId).isEmpty();
+        boolean possuiInventarios = !inventarioRepository.findByClienteIdOrderByCriadoEmDesc(clienteId).isEmpty();
+        if (possuiUsuarios || possuiInventarios) {
+            throw new ClienteComVinculosException(
+                    "Não é possível excluir cliente com usuários ou inventários vinculados. Altere o status para INATIVO."
+            );
         }
     }
 }

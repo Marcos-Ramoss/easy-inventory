@@ -205,7 +205,10 @@
             <div class="grid text-xs text-700 m-0">
               <div class="col-4 p-1">
                 <div class="text-500">1ª Contagem</div>
-                <div class="font-semibold text-900">
+                <div
+                  class="font-semibold"
+                  [class.text-red-600]="item.contagem1 !== null && item.contagem1 !== item.quantidadeSistema"
+                  [class.text-900]="item.contagem1 === null || item.contagem1 === item.quantidadeSistema">
                   {{ item.contagem1 !== null ? item.contagem1 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                 </div>
                 @if (item.operador1) {
@@ -214,7 +217,10 @@
               </div>
               <div class="col-4 p-1">
                 <div class="text-500">2ª Contagem</div>
-                <div class="font-semibold text-900">
+                <div
+                  class="font-semibold"
+                  [class.text-red-600]="item.contagem2 !== null && item.contagem2 !== item.quantidadeSistema"
+                  [class.text-900]="item.contagem2 === null || item.contagem2 === item.quantidadeSistema">
                   {{ item.contagem2 !== null ? item.contagem2 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                 </div>
                 @if (item.operador2) {
@@ -223,7 +229,10 @@
               </div>
               <div class="col-4 p-1">
                 <div class="text-500">3ª Contagem</div>
-                <div class="font-semibold text-900">
+                <div
+                  class="font-semibold"
+                  [class.text-red-600]="item.contagem3 !== null && item.contagem3 !== item.quantidadeSistema"
+                  [class.text-900]="item.contagem3 === null || item.contagem3 === item.quantidadeSistema">
                   {{ item.contagem3 !== null ? item.contagem3 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                 </div>
                 @if (item.operador3) {
@@ -279,7 +288,10 @@
               <td>{{ item.quantidadeSistema }}</td>
               <td>
                 @if (item.contagem1 !== null || item.operador1) {
-                  <div class="font-semibold text-900">
+                  <div
+                    class="font-semibold"
+                    [class.text-red-600]="item.contagem1 !== null && item.contagem1 !== item.quantidadeSistema"
+                    [class.text-900]="item.contagem1 === null || item.contagem1 === item.quantidadeSistema">
                     {{ item.contagem1 !== null ? item.contagem1 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                   </div>
                   @if (item.operador1) {
@@ -291,7 +303,10 @@
               </td>
               <td>
                 @if (item.contagem2 !== null || item.operador2) {
-                  <div class="font-semibold text-900">
+                  <div
+                    class="font-semibold"
+                    [class.text-red-600]="item.contagem2 !== null && item.contagem2 !== item.quantidadeSistema"
+                    [class.text-900]="item.contagem2 === null || item.contagem2 === item.quantidadeSistema">
                     {{ item.contagem2 !== null ? item.contagem2 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                   </div>
                   @if (item.operador2) {
@@ -303,7 +318,10 @@
               </td>
               <td>
                 @if (item.contagem3 !== null || item.operador3) {
-                  <div class="font-semibold text-900">
+                  <div
+                    class="font-semibold"
+                    [class.text-red-600]="item.contagem3 !== null && item.contagem3 !== item.quantidadeSistema"
+                    [class.text-900]="item.contagem3 === null || item.contagem3 === item.quantidadeSistema">
                     {{ item.contagem3 !== null ? item.contagem3 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                   </div>
                   @if (item.operador3) {

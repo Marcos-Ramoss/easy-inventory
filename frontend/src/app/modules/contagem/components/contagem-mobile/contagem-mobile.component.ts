@@ -49,13 +49,13 @@ export class ContagemMobileComponent implements OnInit {
   readonly salvando = signal(false);
   readonly finalizando = signal(false);
 
-  rodadaSelecionadaId: string | null = null;
+  readonly rodadaSelecionadaId = signal<string | null>(null);
   codigoDigitado = '';
   quantidadeManual = '';
   scannerVisivel = false;
 
   readonly rodadaSelecionada = computed(() =>
-    this.minhasContagens().find((c) => c.rodadaId === this.rodadaSelecionadaId) ?? null
+    this.minhasContagens().find((c) => c.rodadaId === this.rodadaSelecionadaId()) ?? null
   );
 
   readonly itemSelecionado = computed(() =>
@@ -83,9 +83,10 @@ export class ContagemMobileComponent implements OnInit {
       next: (lista) => {
         this.minhasContagens.set(lista);
         this.carregandoLista.set(false);
-        if (lista.length > 0 && !this.rodadaSelecionadaId) {
-          this.rodadaSelecionadaId = lista[0].rodadaId;
-          this.carregarItens(lista[0].rodadaId);
+        if (lista.length > 0 && !this.rodadaSelecionadaId()) {
+          const inicial = lista.find((c) => !c.minhaContagemFinalizada && !c.rodadaFechada) ?? lista[0];
+          this.rodadaSelecionadaId.set(inicial.rodadaId);
+          this.carregarItens(inicial.rodadaId);
         }
       },
       error: () => {
@@ -100,7 +101,7 @@ export class ContagemMobileComponent implements OnInit {
   }
 
   aoTrocarRodada(rodadaId: string): void {
-    this.rodadaSelecionadaId = rodadaId;
+    this.rodadaSelecionadaId.set(rodadaId);
     this.itemSelecionadoId.set(null);
     this.carregarItens(rodadaId);
   }
@@ -186,12 +187,13 @@ export class ContagemMobileComponent implements OnInit {
     delta: number,
     observacao?: string
   ): void {
-    if (!this.rodadaSelecionadaId) return;
+    const rodadaId = this.rodadaSelecionadaId();
+    if (!rodadaId) return;
 
     this.salvando.set(true);
 
     this.contagemService
-      .registrarMovimento(this.rodadaSelecionadaId, item.contagemId, tipo, delta, observacao)
+      .registrarMovimento(rodadaId, item.contagemId, tipo, delta, observacao)
       .subscribe({
         next: (res) => {
           this.salvando.set(false);
@@ -237,11 +239,12 @@ export class ContagemMobileComponent implements OnInit {
   }
 
   finalizarMinhaContagem(): void {
-    if (!this.rodadaSelecionadaId) return;
+    const rodadaId = this.rodadaSelecionadaId();
+    if (!rodadaId) return;
 
     this.finalizando.set(true);
 
-    this.contagemService.finalizarOperador(this.rodadaSelecionadaId).subscribe({
+    this.contagemService.finalizarOperador(rodadaId).subscribe({
       next: (atualizada) => {
         this.finalizando.set(false);
         this.minhasContagens.update((lista) =>

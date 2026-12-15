@@ -1,5 +1,7 @@
 package com.easyinventory.contagem.application.validator;
 
+import com.easyinventory.auth.domain.model.Usuario;
+import com.easyinventory.auth.infrastructure.repository.UsuarioRepository;
 import com.easyinventory.contagem.domain.exception.ContagemEtapaFechadaException;
 import com.easyinventory.contagem.domain.exception.ContagemNaoEncontradaException;
 import com.easyinventory.contagem.domain.exception.ItemForaDaAtribuicaoException;
@@ -13,6 +15,8 @@ import com.easyinventory.contagem.domain.model.TipoMovimentoContagem;
 import com.easyinventory.contagem.infrastructure.repository.ContagemOperadorRepository;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRodadaRepository;
+import com.easyinventory.inventario.domain.model.ItemInventario;
+import com.easyinventory.inventario.infrastructure.repository.ItemInventarioRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -21,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Component
 public class ValidatorContagem {
@@ -28,15 +33,21 @@ public class ValidatorContagem {
     private final ContagemRodadaRepository contagemRodadaRepository;
     private final ContagemOperadorRepository contagemOperadorRepository;
     private final ContagemRepository contagemRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final ItemInventarioRepository itemInventarioRepository;
 
     public ValidatorContagem(
             ContagemRodadaRepository contagemRodadaRepository,
             ContagemOperadorRepository contagemOperadorRepository,
-            ContagemRepository contagemRepository
+            ContagemRepository contagemRepository,
+            UsuarioRepository usuarioRepository,
+            ItemInventarioRepository itemInventarioRepository
     ) {
         this.contagemRodadaRepository = contagemRodadaRepository;
         this.contagemOperadorRepository = contagemOperadorRepository;
         this.contagemRepository = contagemRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.itemInventarioRepository = itemInventarioRepository;
     }
 
     public ContagemRodada validarRodadaAberta(UUID rodadaId) {
@@ -125,5 +136,70 @@ public class ValidatorContagem {
                     "Operador já realizou contagem deste item em rodada anterior."
             );
         }
+    }
+
+    public List<ContagemOperador> filtrarOperadoresElegiveisParaItem(
+            UUID itemInventarioId,
+            List<ContagemOperador> operadores,
+            Map<UUID, Set<UUID>> operadoresAnteriores
+    ) {
+        Set<UUID> bloqueados = operadoresAnteriores.getOrDefault(itemInventarioId, Set.of());
+        List<ContagemOperador> elegiveis = operadores.stream()
+                .filter(op -> !bloqueados.contains(op.getUsuarioId()))
+                .toList();
+        if (elegiveis.isEmpty()) {
+            throw new OperadorRepetidoNaRecontagemException(
+                    montarMensagemOperadorRepetido(itemInventarioId, operadores)
+            );
+        }
+        return elegiveis;
+    }
+
+    public List<UUID> filtrarIdsOperadoresElegiveisParaItem(
+            UUID itemInventarioId,
+            List<UUID> usuarioIds,
+            Map<UUID, Set<UUID>> operadoresAnteriores
+    ) {
+        Set<UUID> bloqueados = operadoresAnteriores.getOrDefault(itemInventarioId, Set.of());
+        List<UUID> elegiveis = usuarioIds.stream()
+                .filter(id -> !bloqueados.contains(id))
+                .toList();
+        if (elegiveis.isEmpty()) {
+            throw new OperadorRepetidoNaRecontagemException(
+                    montarMensagemOperadorRepetidoPorIds(itemInventarioId, usuarioIds)
+            );
+        }
+        return elegiveis;
+    }
+
+    public void validarOperadorNaoFinalizouRodada(ContagemOperador operador) {
+        if (operador.isFinalizada()) {
+            throw new ContagemEtapaFechadaException(
+                    "Um dos operadores selecionados já finalizou sua contagem nesta rodada."
+            );
+        }
+    }
+
+    private String montarMensagemOperadorRepetido(UUID itemInventarioId, List<ContagemOperador> operadores) {
+        List<UUID> idsOperadores = operadores.stream().map(ContagemOperador::getUsuarioId).toList();
+        return montarMensagemOperadorRepetidoPorIds(itemInventarioId, idsOperadores);
+    }
+
+    private String montarMensagemOperadorRepetidoPorIds(UUID itemInventarioId, List<UUID> idsOperadores) {
+        String nomeItem = itemInventarioRepository.findById(itemInventarioId)
+                .map(ItemInventario::getNome)
+                .orElse("selecionado");
+        String nomesOperadores = usuarioRepository.findAllById(idsOperadores).stream()
+                .map(Usuario::getNome)
+                .collect(Collectors.joining(", "));
+        if (nomesOperadores.isBlank()) {
+            nomesOperadores = "O operador selecionado";
+        }
+        if (idsOperadores.size() == 1) {
+            return nomesOperadores + " já realizou a contagem do item \"" + nomeItem
+                    + "\" que gerou divergência. Selecione outro operador.";
+        }
+        return "Os operadores selecionados (" + nomesOperadores + ") já contaram o item \"" + nomeItem
+                + "\" em rodadas anteriores. Selecione outro operador.";
     }
 }

@@ -4,7 +4,6 @@ import com.easyinventory.auth.domain.model.Usuario;
 import com.easyinventory.auth.infrastructure.repository.UsuarioRepository;
 import com.easyinventory.cliente.application.command.CriarUsuarioClienteCommand;
 import com.easyinventory.cliente.application.validator.ValidatorCliente;
-import com.easyinventory.cliente.domain.exception.UsuarioJaCadastradoException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,9 +35,7 @@ public class CriarUsuarioClienteUseCase {
         validatorCliente.validarAcessoCliente(command.getClienteId(), command.getSolicitanteId());
 
         String emailNormalizado = command.getEmail().trim().toLowerCase();
-        if (usuarioRepository.findByEmailIgnoreCase(emailNormalizado).isPresent()) {
-            throw new UsuarioJaCadastradoException("Já existe um usuário cadastrado com este e-mail.");
-        }
+        validatorCliente.validarEmailDisponivel(emailNormalizado);
 
         return usuarioRepository.save(new Usuario(
                 UUID.randomUUID(),

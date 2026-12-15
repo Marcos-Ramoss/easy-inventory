@@ -7,6 +7,8 @@ import com.easyinventory.cliente.application.command.CriarUsuarioClienteCommand;
 import com.easyinventory.cliente.application.validator.ValidatorCliente;
 import com.easyinventory.cliente.domain.exception.CpfInvalidoException;
 import com.easyinventory.cliente.domain.exception.UsuarioJaCadastradoException;
+import com.easyinventory.cliente.infrastructure.repository.ClienteRepository;
+import com.easyinventory.inventario.infrastructure.repository.InventarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,15 +29,21 @@ import static org.mockito.Mockito.when;
 class CriarUsuarioClienteUseCaseTest {
 
     @Mock
-    private ValidatorCliente validatorCliente;
+    private ClienteRepository clienteRepository;
 
     @Mock
     private UsuarioRepository usuarioRepository;
+
+    @Mock
+    private InventarioRepository inventarioRepository;
 
     private CriarUsuarioClienteUseCase useCase;
 
     @BeforeEach
     void setUp() {
+        ValidatorCliente validatorCliente = new ValidatorCliente(
+                clienteRepository, usuarioRepository, inventarioRepository
+        );
         useCase = new CriarUsuarioClienteUseCase(
                 validatorCliente,
                 usuarioRepository,
@@ -47,11 +55,17 @@ class CriarUsuarioClienteUseCaseTest {
     void deveCriarUsuarioVinculadoAoCliente() {
         UUID clienteId = UUID.randomUUID();
         UUID solicitanteId = UUID.randomUUID();
+        Usuario admin = new Usuario(
+                solicitanteId, clienteId, null, "Admin", "admin@empresa.com",
+                "hash", PerfilUsuario.ADMIN, "ATIVO", OffsetDateTime.now(), null, null, null
+        );
         CriarUsuarioClienteCommand command = new CriarUsuarioClienteCommand(
                 clienteId, "João Silva", "52998224725", "joao@empresa.com",
                 "Senha@123", PerfilUsuario.OPERADOR, solicitanteId
         );
 
+        when(clienteRepository.existsById(clienteId)).thenReturn(true);
+        when(usuarioRepository.findById(solicitanteId)).thenReturn(Optional.of(admin));
         when(usuarioRepository.findByEmailIgnoreCase("joao@empresa.com")).thenReturn(Optional.empty());
         when(usuarioRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -66,6 +80,10 @@ class CriarUsuarioClienteUseCaseTest {
     void deveLancarExcecaoQuandoEmailJaExistir() {
         UUID clienteId = UUID.randomUUID();
         UUID solicitanteId = UUID.randomUUID();
+        Usuario admin = new Usuario(
+                solicitanteId, clienteId, null, "Admin", "admin@empresa.com",
+                "hash", PerfilUsuario.ADMIN, "ATIVO", OffsetDateTime.now(), null, null, null
+        );
         Usuario existente = new Usuario(
                 UUID.randomUUID(), clienteId, null, "Maria", "maria@empresa.com",
                 "hash", PerfilUsuario.OPERADOR, "ATIVO", OffsetDateTime.now(), null, null, null
@@ -75,6 +93,8 @@ class CriarUsuarioClienteUseCaseTest {
                 "Senha@123", PerfilUsuario.OPERADOR, solicitanteId
         );
 
+        when(clienteRepository.existsById(clienteId)).thenReturn(true);
+        when(usuarioRepository.findById(solicitanteId)).thenReturn(Optional.of(admin));
         when(usuarioRepository.findByEmailIgnoreCase("maria@empresa.com")).thenReturn(Optional.of(existente));
 
         assertThrows(UsuarioJaCadastradoException.class, () -> useCase.executar(command));
@@ -84,11 +104,17 @@ class CriarUsuarioClienteUseCaseTest {
     void deveRejeitarCpfInvalidoNoDominio() {
         UUID clienteId = UUID.randomUUID();
         UUID solicitanteId = UUID.randomUUID();
+        Usuario admin = new Usuario(
+                solicitanteId, clienteId, null, "Admin", "admin@empresa.com",
+                "hash", PerfilUsuario.ADMIN, "ATIVO", OffsetDateTime.now(), null, null, null
+        );
         CriarUsuarioClienteCommand command = new CriarUsuarioClienteCommand(
                 clienteId, "Pedro", "11111111111", "pedro@empresa.com",
                 "Senha@123", PerfilUsuario.OPERADOR, solicitanteId
         );
 
+        when(clienteRepository.existsById(clienteId)).thenReturn(true);
+        when(usuarioRepository.findById(solicitanteId)).thenReturn(Optional.of(admin));
         when(usuarioRepository.findByEmailIgnoreCase("pedro@empresa.com")).thenReturn(Optional.empty());
 
         assertThrows(CpfInvalidoException.class, () -> useCase.executar(command));
