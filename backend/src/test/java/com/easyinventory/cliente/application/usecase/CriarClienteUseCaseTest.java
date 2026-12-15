@@ -6,6 +6,7 @@ import com.easyinventory.cliente.application.validator.ValidatorCliente;
 import com.easyinventory.cliente.domain.exception.CnpjJaCadastradoException;
 import com.easyinventory.cliente.domain.model.Cliente;
 import com.easyinventory.cliente.infrastructure.repository.ClienteRepository;
+import com.easyinventory.inventario.infrastructure.repository.InventarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,11 +27,16 @@ class CriarClienteUseCaseTest {
     @Mock
     private UsuarioRepository usuarioRepository;
 
+    @Mock
+    private InventarioRepository inventarioRepository;
+
     private CriarClienteUseCase useCase;
 
     @BeforeEach
     void setUp() {
-        ValidatorCliente validatorCliente = new ValidatorCliente(clienteRepository, usuarioRepository);
+        ValidatorCliente validatorCliente = new ValidatorCliente(
+                clienteRepository, usuarioRepository, inventarioRepository
+        );
         useCase = new CriarClienteUseCase(clienteRepository, validatorCliente);
     }
 

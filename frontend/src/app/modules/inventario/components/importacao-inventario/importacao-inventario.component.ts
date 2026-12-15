@@ -1,7 +1,9 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+  import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { interval } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -49,6 +51,7 @@ export class ImportacaoInventarioComponent implements OnInit {
   private readonly contagemService = inject(ContagemService);
   private readonly clienteService = inject(ClienteService);
   private readonly messageService = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly detalhe = signal<InventarioDetalheDto | null>(null);
   readonly preview = signal<ImportacaoPreviewDto | null>(null);
@@ -106,6 +109,29 @@ export class ImportacaoInventarioComponent implements OnInit {
   ngOnInit(): void {
     this.inventarioId = this.route.snapshot.paramMap.get('id') ?? '';
     this.carregarDetalhe();
+    this.iniciarAtualizacaoAutomatica();
+  }
+
+  /**
+   * Atualização automática silenciosa (polling RxJS a cada 5 segundos):
+   * Quando o operador registra uma quantidade ou clica em "Finalizar Contagem" no celular,
+   * esta assinatura atualiza rodadas e divergências em segundo plano sem recarregar a tela
+   * (apenas enquanto o inventário estiver EM_CONTAGEM, sendo encerrada ao sair da página).
+   */
+  private iniciarAtualizacaoAutomatica(): void {
+    interval(5000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.detalhe()?.resumo.status !== 'EM_CONTAGEM') {
+          return;
+        }
+        this.contagemService.listarPorInventario(this.inventarioId).subscribe({
+          next: (lista) => this.rodadas.set(lista)
+        });
+        this.inventarioService.listarDivergencias(this.inventarioId).subscribe({
+          next: (lista) => this.divergencias.set(lista)
+        });
+      });
   }
 
   carregarDetalhe(): void {

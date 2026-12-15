@@ -14,7 +14,7 @@
         <span class="font-bold text-lg text-900">Minhas Contagens</span>
         <p-tag [value]="progressoTexto()" severity="info" />
       </div>
-      <p-dropdown [options]="minhasContagens()" [(ngModel)]="rodadaSelecionadaId" optionLabel="inventarioDescricao"
+      <p-dropdown [options]="minhasContagens()" [ngModel]="rodadaSelecionadaId()" optionLabel="inventarioDescricao"
         optionValue="rodadaId" placeholder="Selecione uma contagem" styleClass="w-full touch-control"
         (onChange)="aoTrocarRodada($event.value)">
         <ng-template let-c pTemplate="item">
