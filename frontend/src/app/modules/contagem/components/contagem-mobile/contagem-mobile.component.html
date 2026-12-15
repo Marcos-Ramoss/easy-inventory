@@ -44,10 +44,10 @@
 
       <div class="flex flex-column gap-2">
         <label for="codigoBarras" class="text-sm font-medium text-700">Código de barras ou leitor BT/USB</label>
-        <div class="flex gap-2">
+        <div class="flex flex-column sm:flex-row gap-2">
           <input id="codigoBarras" type="text" pInputText [(ngModel)]="codigoDigitado" (keyup.enter)="buscarPorCodigo()"
-            placeholder="Bipe ou digite o código" class="flex-1 touch-control" autocomplete="off" />
-          <p-button label="Buscar" icon="pi pi-search" styleClass="touch-control" (onClick)="buscarPorCodigo()" />
+            placeholder="Bipe ou digite o código" class="w-full sm:flex-1 min-w-0 touch-control" autocomplete="off" />
+          <p-button label="Buscar" icon="pi pi-search" styleClass="w-full sm:w-auto touch-control" (onClick)="buscarPorCodigo()" />
         </div>
       </div>
     </div>
@@ -74,10 +74,10 @@
           [severity]="item.quantidade === null ? 'warning' : 'success'" />
       </div>
 
-      <div class="flex gap-2 align-items-center">
+      <div class="flex flex-column sm:flex-row gap-2">
         <input type="text" inputmode="numeric" pInputText [(ngModel)]="quantidadeManual"
-          (keyup.enter)="aplicarAjusteManual(item)" placeholder="Informar qtd. exata" class="flex-1 touch-control" />
-        <p-button label="Definir" icon="pi pi-check" styleClass="touch-control" [disabled]="salvando()"
+          (keyup.enter)="aplicarAjusteManual(item)" placeholder="Informar qtd. exata" class="w-full sm:flex-1 min-w-0 touch-control" />
+        <p-button label="Definir" icon="pi pi-check" styleClass="w-full sm:w-auto touch-control" [disabled]="salvando()"
           (onClick)="aplicarAjusteManual(item)" />
       </div>
 

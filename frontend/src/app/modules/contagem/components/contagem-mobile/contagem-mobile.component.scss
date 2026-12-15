@@ -1,7 +1,9 @@
 .contagem-page {
+  width: 100%;
   max-width: 540px;
   min-height: calc(100dvh - 80px);
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  overflow-x: hidden;
 }
 
 :host ::ng-deep .touch-control {
