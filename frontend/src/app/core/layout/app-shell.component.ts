@@ -14,11 +14,11 @@ interface NavMenuItem {
 }
 
 const ALL_MENU_ITEMS: NavMenuItem[] = [
-  { label: 'Dashboard', icon: 'pi pi-chart-bar', route: '/dashboard', roles: ['ADMIN', 'SUPERVISOR'] },
-  { label: 'Inventários', icon: 'pi pi-list', route: '/inventarios', roles: ['ADMIN', 'SUPERVISOR'] },
+  { label: 'Dashboard', icon: 'pi pi-chart-bar', route: '/dashboard', roles: ['ADMIN', 'GERENTE'] },
+  { label: 'Inventários', icon: 'pi pi-list', route: '/inventarios', roles: ['ADMIN', 'GERENTE'] },
   { label: 'Clientes', icon: 'pi pi-building', route: '/clientes', roles: ['ADMIN'] },
-  { label: 'Usuários', icon: 'pi pi-users', route: '/usuarios', roles: ['ADMIN', 'SUPERVISOR'] },
-  { label: 'Contagem Mobile', icon: 'pi pi-barcode', route: '/contagem', roles: ['ADMIN', 'SUPERVISOR', 'OPERADOR'] }
+  { label: 'Usuários', icon: 'pi pi-users', route: '/usuarios', roles: ['ADMIN', 'GERENTE'] },
+  { label: 'Contagem Mobile', icon: 'pi pi-barcode', route: '/contagem', roles: ['ADMIN', 'GERENTE', 'OPERADOR'] }
 ];
 
 @Component({

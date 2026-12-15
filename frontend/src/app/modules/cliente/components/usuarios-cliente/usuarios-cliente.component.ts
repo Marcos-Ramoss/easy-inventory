@@ -44,11 +44,14 @@ export class UsuariosClienteComponent implements OnInit {
   readonly carregando = signal(false);
   readonly salvando = signal(false);
 
-  readonly podeCriar = computed(() => this.authService.usuario()?.perfil === 'ADMIN');
+  readonly podeCriar = computed(() => {
+    const perfil = this.authService.usuario()?.perfil;
+    return perfil === 'ADMIN' || perfil === 'GERENTE';
+  });
 
   readonly perfisDisponiveis = [
     { label: 'Operador (Contagem cega)', value: 'OPERADOR' as const },
-    { label: 'Supervisor', value: 'SUPERVISOR' as const },
+    { label: 'Gerente', value: 'GERENTE' as const },
     { label: 'Administrador', value: 'ADMIN' as const }
   ];
 
@@ -60,7 +63,7 @@ export class UsuariosClienteComponent implements OnInit {
     cpf: [''],
     email: ['', [Validators.required, Validators.email]],
     senha: ['', [Validators.required, Validators.minLength(6)]],
-    perfil: ['OPERADOR' as 'ADMIN' | 'SUPERVISOR' | 'OPERADOR', Validators.required]
+    perfil: ['OPERADOR' as 'ADMIN' | 'GERENTE' | 'OPERADOR', Validators.required]
   });
 
   ngOnInit(): void {
@@ -136,7 +139,7 @@ export class UsuariosClienteComponent implements OnInit {
     switch (perfil) {
       case 'ADMIN':
         return 'warning';
-      case 'SUPERVISOR':
+      case 'GERENTE':
         return 'info';
       default:
         return 'success';

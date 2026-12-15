@@ -31,7 +31,7 @@ export interface InventarioDetalheDto {
 
 export interface CriarInventarioPayload {
   clienteId: string;
-  descricao: string;
+  descricao?: string;
   data: string;
 }
 

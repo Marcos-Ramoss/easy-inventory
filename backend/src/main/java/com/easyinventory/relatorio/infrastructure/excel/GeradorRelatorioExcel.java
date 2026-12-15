@@ -65,7 +65,7 @@ public class GeradorRelatorioExcel {
         header.createCell(2).setCellValue("Endereço");
         header.createCell(3).setCellValue("Qtd. Sistema");
         header.createCell(4).setCellValue("Qtd. Validada");
-        header.createCell(5).setCellValue("Diferença");
+        header.createCell(5).setCellValue("Divergência");
         header.createCell(6).setCellValue("Rodada Validação");
         header.createCell(7).setCellValue("Status");
 

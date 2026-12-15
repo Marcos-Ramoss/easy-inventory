@@ -38,7 +38,7 @@ public class RelatorioController {
     }
 
     @GetMapping("/dashboard")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<DashboardResumoResponse> dashboard(
             @RequestParam UUID clienteId,
             Authentication authentication
@@ -49,7 +49,7 @@ public class RelatorioController {
     }
 
     @GetMapping("/inventarios/{inventarioId}/relatorios/resultado.xlsx")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<byte[]> exportarResultadoXlsx(
             @PathVariable UUID inventarioId,
             Authentication authentication

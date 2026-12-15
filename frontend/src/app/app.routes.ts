@@ -16,7 +16,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./modules/dashboard/components/dashboard/dashboard.component').then((m) => m.DashboardComponent),
         canActivate: [roleGuard],
-        data: { roles: ['ADMIN', 'SUPERVISOR'] }
+        data: { roles: ['ADMIN', 'GERENTE'] }
       },
       {
         path: 'inventarios',
@@ -25,7 +25,7 @@ export const routes: Routes = [
             (m) => m.InventariosComponent
           ),
         canActivate: [roleGuard],
-        data: { roles: ['ADMIN', 'SUPERVISOR'] }
+        data: { roles: ['ADMIN', 'GERENTE'] }
       },
       {
         path: 'inventarios/:id',
@@ -34,7 +34,7 @@ export const routes: Routes = [
             (m) => m.ImportacaoInventarioComponent
           ),
         canActivate: [roleGuard],
-        data: { roles: ['ADMIN', 'SUPERVISOR'] }
+        data: { roles: ['ADMIN', 'GERENTE'] }
       },
       {
         path: 'clientes',
@@ -50,7 +50,7 @@ export const routes: Routes = [
             (m) => m.UsuariosClienteComponent
           ),
         canActivate: [roleGuard],
-        data: { roles: ['ADMIN', 'SUPERVISOR'] }
+        data: { roles: ['ADMIN', 'GERENTE'] }
       },
       {
         path: 'contagem',
@@ -59,7 +59,7 @@ export const routes: Routes = [
             (m) => m.ContagemMobileComponent
           ),
         canActivate: [roleGuard],
-        data: { roles: ['ADMIN', 'SUPERVISOR', 'OPERADOR'] }
+        data: { roles: ['ADMIN', 'GERENTE', 'OPERADOR'] }
       },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]

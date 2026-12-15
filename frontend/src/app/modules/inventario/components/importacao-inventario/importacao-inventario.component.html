@@ -207,8 +207,9 @@
                 <div class="text-500">1ª Contagem</div>
                 <div
                   class="font-semibold"
+                  [class.text-green-600]="item.contagem1 !== null && item.contagem1 === item.quantidadeSistema"
                   [class.text-red-600]="item.contagem1 !== null && item.contagem1 !== item.quantidadeSistema"
-                  [class.text-900]="item.contagem1 === null || item.contagem1 === item.quantidadeSistema">
+                  [class.text-900]="item.contagem1 === null">
                   {{ item.contagem1 !== null ? item.contagem1 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                 </div>
                 @if (item.operador1) {
@@ -219,8 +220,9 @@
                 <div class="text-500">2ª Contagem</div>
                 <div
                   class="font-semibold"
+                  [class.text-green-600]="item.contagem2 !== null && item.contagem2 === item.quantidadeSistema"
                   [class.text-red-600]="item.contagem2 !== null && item.contagem2 !== item.quantidadeSistema"
-                  [class.text-900]="item.contagem2 === null || item.contagem2 === item.quantidadeSistema">
+                  [class.text-900]="item.contagem2 === null">
                   {{ item.contagem2 !== null ? item.contagem2 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                 </div>
                 @if (item.operador2) {
@@ -231,8 +233,9 @@
                 <div class="text-500">3ª Contagem</div>
                 <div
                   class="font-semibold"
+                  [class.text-green-600]="item.contagem3 !== null && item.contagem3 === item.quantidadeSistema"
                   [class.text-red-600]="item.contagem3 !== null && item.contagem3 !== item.quantidadeSistema"
-                  [class.text-900]="item.contagem3 === null || item.contagem3 === item.quantidadeSistema">
+                  [class.text-900]="item.contagem3 === null">
                   {{ item.contagem3 !== null ? item.contagem3 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                 </div>
                 @if (item.operador3) {
@@ -250,16 +253,6 @@
                 Dif.: {{ item.diferenca === null ? '—' : (item.diferenca > 0 ? '+' + item.diferenca : item.diferenca) }}
               </span>
             </div>
-
-            @if (item.status === 'ANALISE_SUPERVISOR') {
-              <p-button
-                label="Resolver"
-                icon="pi pi-pencil"
-                size="small"
-                severity="warning"
-                styleClass="w-full"
-                (onClick)="abrirModalExcecao(item)" />
-            }
           </div>
         }
       </div>
@@ -276,9 +269,8 @@
               <th>2ª Contagem</th>
               <th>3ª Contagem</th>
               <th>Qtd. validada</th>
-              <th>Diferença</th>
+              <th>Divergência</th>
               <th>Status</th>
-              <th>Ação</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-item>
@@ -290,8 +282,9 @@
                 @if (item.contagem1 !== null || item.operador1) {
                   <div
                     class="font-semibold"
+                    [class.text-green-600]="item.contagem1 !== null && item.contagem1 === item.quantidadeSistema"
                     [class.text-red-600]="item.contagem1 !== null && item.contagem1 !== item.quantidadeSistema"
-                    [class.text-900]="item.contagem1 === null || item.contagem1 === item.quantidadeSistema">
+                    [class.text-900]="item.contagem1 === null">
                     {{ item.contagem1 !== null ? item.contagem1 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                   </div>
                   @if (item.operador1) {
@@ -305,8 +298,9 @@
                 @if (item.contagem2 !== null || item.operador2) {
                   <div
                     class="font-semibold"
+                    [class.text-green-600]="item.contagem2 !== null && item.contagem2 === item.quantidadeSistema"
                     [class.text-red-600]="item.contagem2 !== null && item.contagem2 !== item.quantidadeSistema"
-                    [class.text-900]="item.contagem2 === null || item.contagem2 === item.quantidadeSistema">
+                    [class.text-900]="item.contagem2 === null">
                     {{ item.contagem2 !== null ? item.contagem2 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                   </div>
                   @if (item.operador2) {
@@ -320,8 +314,9 @@
                 @if (item.contagem3 !== null || item.operador3) {
                   <div
                     class="font-semibold"
+                    [class.text-green-600]="item.contagem3 !== null && item.contagem3 === item.quantidadeSistema"
                     [class.text-red-600]="item.contagem3 !== null && item.contagem3 !== item.quantidadeSistema"
-                    [class.text-900]="item.contagem3 === null || item.contagem3 === item.quantidadeSistema">
+                    [class.text-900]="item.contagem3 === null">
                     {{ item.contagem3 !== null ? item.contagem3 + ' ' + (item.unidadeMedida || 'un.') : '—' }}
                   </div>
                   @if (item.operador3) {
@@ -342,18 +337,6 @@
                 <p-tag [value]="item.status" [severity]="severidadeItem(item.status)" />
                 @if (item.status === 'VALIDADO' && item.diferenca !== null && item.diferenca !== 0) {
                   <div class="text-xs text-red-600 font-medium mt-1">Com divergência</div>
-                }
-              </td>
-              <td>
-                @if (item.status === 'ANALISE_SUPERVISOR') {
-                  <p-button
-                    label="Resolver"
-                    icon="pi pi-pencil"
-                    size="small"
-                    severity="warning"
-                    (onClick)="abrirModalExcecao(item)" />
-                } @else {
-                  <span class="text-500 text-sm">—</span>
                 }
               </td>
             </tr>
@@ -418,39 +401,3 @@
     </div>
   </p-card>
 </div>
-
-<p-dialog
-  header="Resolver Exceção (3 rodadas distintas)"
-  [(visible)]="modalExcecaoVisivel"
-  [modal]="true"
-  [style]="{ width: '460px', maxWidth: '95vw' }">
-  @if (itemExcecaoSelecionado(); as exc) {
-    <div class="flex flex-column gap-3 pt-2">
-      <div class="surface-100 border-round p-3 text-sm">
-        <div class="font-bold text-900 mb-1">{{ exc.nome }}</div>
-        <div>Sistema: <strong>{{ exc.quantidadeSistema }}</strong> · 1ª: <strong>{{ exc.contagem1 ?? '—' }}</strong> · 2ª: <strong>{{ exc.contagem2 ?? '—' }}</strong> · 3ª: <strong>{{ exc.contagem3 ?? '—' }}</strong></div>
-      </div>
-
-      <div class="flex flex-column gap-2">
-        <label for="qtdValidada" class="font-medium text-sm">Quantidade validada</label>
-        <input id="qtdValidada" type="number" min="0" pInputText [(ngModel)]="quantidadeExcecao" class="w-full" />
-      </div>
-
-      <div class="flex flex-column gap-2">
-        <label for="justificativa" class="font-medium text-sm">Justificativa obrigatória</label>
-        <textarea id="justificativa" rows="3" pInputTextarea [(ngModel)]="justificativaExcecao" class="w-full" placeholder="Descreva o motivo da decisão após investigação"></textarea>
-      </div>
-
-      <div class="flex justify-content-end gap-2 mt-2">
-        <p-button label="Cancelar" [text]="true" severity="secondary" (onClick)="modalExcecaoVisivel = false" />
-        <p-button
-          label="Aprovar quantidade"
-          icon="pi pi-check"
-          severity="success"
-          [loading]="resolvendoExcecao()"
-          [disabled]="!justificativaExcecao.trim() || quantidadeExcecao === null || quantidadeExcecao < 0 || resolvendoExcecao()"
-          (onClick)="confirmarResolucaoExcecao()" />
-      </div>
-    </div>
-  }
-</p-dialog>

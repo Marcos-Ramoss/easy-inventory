@@ -36,7 +36,7 @@ public class ImportacaoController {
     }
 
     @PostMapping(value = "/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<ImportacaoPreviewResponse> preview(
             @PathVariable UUID inventarioId,
             @RequestPart("arquivo") MultipartFile arquivo,
@@ -48,7 +48,7 @@ public class ImportacaoController {
     }
 
     @PostMapping(value = "/confirmar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<ImportacaoConfirmacaoResponse> confirmar(
             @PathVariable UUID inventarioId,
             @RequestPart("arquivo") MultipartFile arquivo,

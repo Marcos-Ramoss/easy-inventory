@@ -23,6 +23,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -87,7 +89,7 @@ class FinalizarContagemUseCaseTest {
     }
 
     @Test
-    void deveEnviarParaAnaliseSupervisorQuandoTresContagensForemDistintas() {
+    void deveValidarPelaTerceiraContagemQuandoTresContagensForemDistintas() {
         UUID invId = UUID.randomUUID();
         UUID r3Id = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
@@ -110,13 +112,14 @@ class FinalizarContagemUseCaseTest {
 
         FinalizarContagemResult res = useCase.executar(r3Id, userId);
 
-        assertEquals(0, res.getItensValidados());
-        assertEquals(1, res.getItensAnaliseSupervisor());
-        assertEquals(StatusInventarioItem.ANALISE_SUPERVISOR, item.getStatus());
+        assertEquals(1, res.getItensValidados());
+        assertEquals(0, res.getItensAnaliseSupervisor());
+        assertEquals(StatusInventarioItem.VALIDADO, item.getStatus());
+        assertEquals(27, item.getQuantidadeValidada());
     }
 
     @Test
-    void deveValidarNaSegundaRodadaQuandoBaterComSistemaSemAbrirTerceira() {
+    void deveValidarNaSegundaRodadaEFecharTerceiraAutomaticamenteQuandoBaterComSistema() {
         UUID invId = UUID.randomUUID();
         UUID r2Id = UUID.randomUUID();
         UUID user1 = UUID.randomUUID();
@@ -142,5 +145,30 @@ class FinalizarContagemUseCaseTest {
         assertEquals(0, res.getItensParaRecontagem());
         assertEquals(StatusInventarioItem.VALIDADO, item.getStatus());
         assertEquals(50, item.getQuantidadeValidada());
+        verify(contagemRodadaRepository, times(2)).save(any());
+    }
+
+    @Test
+    void deveAbrirEFecharSegundaETerceiraRodadasAutomaticamenteQuandoPrimeiraNaoTiverDivergencia() {
+        UUID invId = UUID.randomUUID();
+        UUID r1Id = UUID.randomUUID();
+        UUID user1 = UUID.randomUUID();
+
+        ContagemRodada r1 = new ContagemRodada(r1Id, invId, (short) 1, false, OffsetDateTime.now(), null, null);
+        ItemInventario item = new ItemInventario(UUID.randomUUID(), invId, "7895", "S5", "Camisa", 10, "UN", "A-01", 2, StatusInventarioItem.EM_CONTAGEM);
+        Contagem c1 = new Contagem(UUID.randomUUID(), item.getId(), invId, r1Id, (short) 1, user1, StatusContagemLinha.CONTADO);
+        c1.registrarQuantidade(10, UUID.randomUUID(), null, OffsetDateTime.now());
+
+        when(validatorContagem.validarRodadaAberta(r1Id)).thenReturn(r1);
+        when(contagemRepository.findByRodadaId(r1Id)).thenReturn(List.of(c1));
+        when(itemInventarioRepository.findByInventarioIdOrderByLinhaAsc(invId)).thenReturn(List.of(item));
+        when(contagemRepository.findByInventarioId(invId)).thenReturn(List.of(c1));
+        when(contagemRodadaRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        FinalizarContagemResult res = useCase.executar(r1Id, user1);
+
+        assertEquals(1, res.getItensValidados());
+        assertEquals(0, res.getItensParaRecontagem());
+        verify(contagemRodadaRepository, times(3)).save(any());
     }
 }

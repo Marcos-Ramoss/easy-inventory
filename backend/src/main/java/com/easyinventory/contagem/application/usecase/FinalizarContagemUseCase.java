@@ -70,6 +70,11 @@ public class FinalizarContagemUseCase {
             int qtdAtual = linha.getQuantidade();
             Map<Short, Integer> rodadas = historico.getOrDefault(item.getId(), Map.of());
 
+            // REGRA DE CONCILIAÇÃO POR RODADA:
+            // - 1ª Rodada: valida imediatamente se bater com o estoque do sistema; senão, vai para 2ª Rodada.
+            // - 2ª Rodada: valida se bater com o sistema OU com a 1ª contagem; senão, vai para 3ª Rodada.
+            // - 3ª Rodada (última): assume a 3ª contagem como desempate final (mesmo se as 3 diferirem)
+            //   para registrar a quantidade validada e a divergência sem travar o fechamento do inventário.
             if (concordaNaRodada(rodada.getNumeroContagem(), item.getQuantidadeSistema(), rodadas, qtdAtual)) {
                 item.validarNaRodada(qtdAtual, rodada.getNumeroContagem());
                 validados++;
@@ -77,8 +82,8 @@ public class FinalizarContagemUseCase {
                 item.enviarParaRecontagem();
                 paraRecontagem.add(item);
             } else {
-                item.enviarParaAnaliseSupervisor();
-                analiseSupervisor++;
+                item.validarNaRodada(qtdAtual, RODADA_3);
+                validados++;
             }
         }
 
@@ -86,10 +91,17 @@ public class FinalizarContagemUseCase {
         contagemRodadaRepository.save(rodada);
         itemInventarioRepository.saveAll(itensPorId.values());
 
+        // REGRA DAS 3 RODADAS OBRIGATÓRIAS EM contagem_rodada:
+        // - Se houver divergências e ainda não estivermos na 3ª rodada, abre a próxima rodada para contagem.
+        // - Se NÃO houver mais divergências antes da 3ª rodada (ex.: zerou na 1ª ou na 2ª),
+        //   abre e fecha automaticamente as rodadas restantes até a 3ª na tabela contagem_rodada,
+        //   preservando o histórico completo de abertura/fechamento sem exigir contagem física.
         Short proximaRodada = null;
-        if (!paraRecontagem.isEmpty()) {
+        if (!paraRecontagem.isEmpty() && rodada.getNumeroContagem() < RODADA_3) {
             proximaRodada = (short) (rodada.getNumeroContagem() + 1);
             criarProximaRodada(rodada.getInventarioId(), proximaRodada, paraRecontagem, agora);
+        } else if (rodada.getNumeroContagem() < RODADA_3) {
+            encerrarRodadasRestantesSemContagem(rodada.getInventarioId(), rodada.getNumeroContagem(), usuarioId, agora);
         }
 
         return new FinalizarContagemResult(
@@ -102,6 +114,29 @@ public class FinalizarContagemUseCase {
         );
     }
 
+    private void encerrarRodadasRestantesSemContagem(
+            UUID inventarioId,
+            short rodadaAtual,
+            UUID usuarioId,
+            OffsetDateTime agora
+    ) {
+        for (short numero = (short) (rodadaAtual + 1); numero <= RODADA_3; numero++) {
+            contagemRodadaRepository.save(new ContagemRodada(
+                    UUID.randomUUID(),
+                    inventarioId,
+                    numero,
+                    true,
+                    agora,
+                    agora,
+                    usuarioId
+            ));
+        }
+    }
+
+    // Verifica se a quantidade contada na rodada atual concorda com o esperado para encerrar o item:
+    // - Rodada 1: concorda apenas com o estoque do sistema.
+    // - Rodada 2: concorda com o sistema OU com a 1ª contagem.
+    // - Rodada 3: concorda com o sistema, 1ª ou 2ª contagem.
     private boolean concordaNaRodada(
             short numeroRodada,
             int quantidadeSistema,
