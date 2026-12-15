@@ -97,7 +97,7 @@ public class ClienteController {
     }
 
     @GetMapping("/{clienteId}/usuarios")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<List<UsuarioClienteResponse>> listarUsuarios(
             @PathVariable UUID clienteId,
             Authentication authentication
@@ -110,7 +110,7 @@ public class ClienteController {
     }
 
     @PostMapping("/{clienteId}/usuarios")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<UsuarioClienteResponse> criarUsuario(
             @PathVariable UUID clienteId,
             @Valid @RequestBody CriarUsuarioClienteRequest request,

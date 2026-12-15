@@ -29,7 +29,6 @@
       styleClass="p-datatable-sm">
       <ng-template pTemplate="header">
         <tr>
-          <th>Descrição</th>
           <th>Data</th>
           <th>Itens</th>
           <th>Status</th>
@@ -38,8 +37,7 @@
       </ng-template>
       <ng-template pTemplate="body" let-inv>
         <tr>
-          <td class="font-medium">{{ inv.descricao }}</td>
-          <td>{{ inv.data | date:'dd/MM/yyyy' }}</td>
+          <td class="font-medium">{{ inv.data | date:'dd/MM/yyyy' }}</td>
           <td>{{ inv.totalItens }}</td>
           <td>
             <p-tag [value]="inv.status" [severity]="severidadeStatus(inv.status)" />
@@ -58,7 +56,7 @@
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="5" class="text-center text-600 py-4">
+          <td colspan="4" class="text-center text-600 py-4">
             Nenhum inventário encontrado para este cliente.
           </td>
         </tr>
@@ -73,17 +71,6 @@
   [modal]="true"
   [style]="{ width: '460px', maxWidth: '95vw' }">
   <form [formGroup]="form" (ngSubmit)="criarInventario()" class="flex flex-column gap-3 pt-2">
-    <div class="flex flex-column gap-2">
-      <label for="descricao" class="font-medium text-sm">Descrição</label>
-      <input
-        id="descricao"
-        type="text"
-        pInputText
-        formControlName="descricao"
-        placeholder="Ex: Inventário Geral Dezembro"
-        class="w-full" />
-    </div>
-
     <div class="flex flex-column gap-2">
       <label for="data" class="font-medium text-sm">Data do inventário</label>
       <input

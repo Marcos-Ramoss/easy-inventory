@@ -49,7 +49,6 @@ export class InventariosComponent implements OnInit {
   modalVisivel = false;
 
   readonly form = this.fb.nonNullable.group({
-    descricao: ['', Validators.required],
     data: [new Date().toISOString().slice(0, 10), Validators.required]
   });
 
@@ -92,7 +91,6 @@ export class InventariosComponent implements OnInit {
 
   abrirModalNovo(): void {
     this.form.reset({
-      descricao: '',
       data: new Date().toISOString().slice(0, 10)
     });
     this.modalVisivel = true;
@@ -106,7 +104,6 @@ export class InventariosComponent implements OnInit {
     this.inventarioService
       .criar({
         clienteId: this.clienteSelecionadoId,
-        descricao: val.descricao,
         data: val.data
       })
       .subscribe({
@@ -116,7 +113,7 @@ export class InventariosComponent implements OnInit {
           this.messageService.add({
             severity: 'success',
             summary: 'Sucesso',
-            detail: `Inventário "${criado.descricao}" criado com sucesso.`
+            detail: 'Inventário criado com sucesso.'
           });
           this.abrirDetalhe(criado.id);
         },

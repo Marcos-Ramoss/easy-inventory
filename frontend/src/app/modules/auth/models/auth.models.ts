@@ -1,4 +1,4 @@
-export type PerfilUsuario = 'ADMIN' | 'SUPERVISOR' | 'OPERADOR';
+export type PerfilUsuario = 'ADMIN' | 'GERENTE' | 'OPERADOR';
 
 export interface LoginRequest {
   email: string;

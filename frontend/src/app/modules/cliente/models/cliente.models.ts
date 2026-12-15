@@ -29,5 +29,5 @@ export interface CriarUsuarioClientePayload {
   cpf?: string | null;
   email: string;
   senha: string;
-  perfil: 'ADMIN' | 'SUPERVISOR' | 'OPERADOR';
+  perfil: 'ADMIN' | 'GERENTE' | 'OPERADOR';
 }

@@ -65,7 +65,7 @@ public class ContagemController {
         }
 
         @GetMapping
-        @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+        @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
         public ResponseEntity<List<ContagemEtapaResumoResponse>> listarPorInventario(
                         @RequestParam UUID inventarioId,
                         Authentication authentication) {
@@ -78,7 +78,7 @@ public class ContagemController {
         }
 
         @PostMapping("/{rodadaId}/atribuicoes/lote")
-        @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+        @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
         public ResponseEntity<List<AtribuicaoResponse>> atribuirEmLote(
                         @PathVariable UUID rodadaId,
                         @Valid @RequestBody AtribuirMultiplosOperadoresRequest request,
@@ -133,7 +133,7 @@ public class ContagemController {
         }
 
         @PostMapping("/{rodadaId}/finalizar")
-        @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+        @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
         public ResponseEntity<FinalizarContagemResponse> finalizarRodada(
                         @PathVariable UUID rodadaId,
                         Authentication authentication) {

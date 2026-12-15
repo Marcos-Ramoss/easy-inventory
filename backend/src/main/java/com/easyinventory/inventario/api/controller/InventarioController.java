@@ -64,7 +64,7 @@ public class InventarioController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<InventarioResponse> criar(
             @Valid @RequestBody CriarInventarioRequest request,
             Authentication authentication
@@ -75,7 +75,7 @@ public class InventarioController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<List<InventarioResponse>> listar(
             @RequestParam UUID clienteId,
             Authentication authentication
@@ -88,7 +88,7 @@ public class InventarioController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<InventarioDetalheResponse> detalhar(
             @PathVariable UUID id,
             Authentication authentication
@@ -99,7 +99,7 @@ public class InventarioController {
     }
 
     @PostMapping("/{id}/liberar")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<InventarioResponse> liberar(
             @PathVariable UUID id,
             Authentication authentication
@@ -110,7 +110,7 @@ public class InventarioController {
     }
 
     @GetMapping("/{id}/divergencias")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<List<DivergenciaItemResponse>> divergencias(
             @PathVariable UUID id,
             Authentication authentication
@@ -123,7 +123,7 @@ public class InventarioController {
     }
 
     @PostMapping("/{id}/itens/{itemId}/resolver-excecao")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<InventarioItemResponse> resolverExcecao(
             @PathVariable UUID id,
             @PathVariable UUID itemId,
@@ -137,7 +137,7 @@ public class InventarioController {
     }
 
     @PostMapping("/{id}/finalizar")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<InventarioResponse> finalizar(
             @PathVariable UUID id,
             Authentication authentication

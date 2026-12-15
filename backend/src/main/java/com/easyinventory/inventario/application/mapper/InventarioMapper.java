@@ -15,16 +15,22 @@ import com.easyinventory.inventario.domain.model.Inventario;
 import com.easyinventory.inventario.domain.model.ItemInventario;
 import org.springframework.stereotype.Component;
 
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
 @Component
 public class InventarioMapper {
 
+    private static final DateTimeFormatter DATA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     public CriarInventarioCommand toCommand(CriarInventarioRequest request, UUID usuarioId) {
+        String descricao = (request.getDescricao() != null && !request.getDescricao().isBlank())
+                ? request.getDescricao().trim()
+                : "Inventário " + request.getData().format(DATA_BR);
         return new CriarInventarioCommand(
                 request.getClienteId(),
-                request.getDescricao().trim(),
+                descricao,
                 request.getData(),
                 usuarioId
         );
