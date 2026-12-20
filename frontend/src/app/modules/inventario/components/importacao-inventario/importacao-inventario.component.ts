@@ -14,6 +14,7 @@ import { InputTextareaModule } from 'primeng/inputtextarea';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { UsuarioClienteDto } from '../../../cliente/models/cliente.models';
 import { ClienteService } from '../../../cliente/services/cliente.service';
 import { ContagemEtapaResumoDto } from '../../../contagem/models/contagem.models';
@@ -40,7 +41,8 @@ import { InventarioService } from '../../services/inventario.service';
     MultiSelectModule,
     TagModule,
     TableModule,
-    FileUploadModule
+    FileUploadModule,
+    EmptyStateComponent
   ],
   templateUrl: './importacao-inventario.component.html',
   styleUrl: './importacao-inventario.component.scss'

@@ -160,7 +160,18 @@
       }
     </p-card>
 
-    <p-card header="Reconciliação e Divergências">
+    <p-card>
+      <ng-template pTemplate="header">
+        <div class="flex justify-content-between align-items-center px-3 pt-3 flex-wrap gap-2">
+          <span class="text-xl font-bold text-900">Reconciliação e Divergências</span>
+          @if (detalhe()?.resumo?.status === 'EM_CONTAGEM') {
+            <span class="ei-live-badge">
+              <span class="ei-live-dot"></span>
+              Ao vivo
+            </span>
+          }
+        </div>
+      </ng-template>
       <!-- Mini-cards de resumo -->
       <div class="grid mb-3">
         <div class="col-12 md:col-4">
@@ -361,9 +372,11 @@
           <p-tag [value]="item.status" [severity]="severidadeItem(item.status)" />
         </div>
       } @empty {
-        <div class="text-center text-600 py-4 text-sm">
-          Nenhum item importado ainda. Selecione uma planilha acima.
-        </div>
+        <app-empty-state
+          icone="pi pi-file-excel"
+          tema="success"
+          titulo="Nenhum item importado ainda"
+          descricao="Selecione uma planilha Excel (.xlsx) ou CSV acima para carregar os produtos deste inventário." />
       }
     </div>
 
@@ -392,8 +405,12 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="6" class="text-center text-600 py-4">
-              Nenhum item importado ainda. Selecione uma planilha acima.
+            <td colspan="6">
+              <app-empty-state
+                icone="pi pi-file-excel"
+                tema="success"
+                titulo="Nenhum item importado ainda"
+                descricao="Selecione uma planilha Excel (.xlsx) ou CSV acima para carregar os produtos deste inventário." />
             </td>
           </tr>
         </ng-template>

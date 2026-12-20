@@ -31,23 +31,32 @@
     @if (resumo(); as r) {
       <div class="grid">
         <div class="col-12 sm:col-6 lg:col-3">
-          <p-card styleClass="h-full">
-            <span class="text-500 text-sm font-medium">Itens previstos</span>
-            <div class="text-3xl font-bold text-900 mt-2">{{ r.totalItensPrevistos }}</div>
+          <p-card styleClass="h-full ei-kpi-card ei-kpi-primary">
+            <div class="flex justify-content-between align-items-start gap-2">
+              <span class="text-500 text-sm font-medium">Itens previstos</span>
+              <span class="ei-kpi-icon bg-blue-50 text-blue-600"><i class="pi pi-box"></i></span>
+            </div>
+            <div class="text-3xl font-bold text-900 mt-1">{{ r.totalItensPrevistos }}</div>
             <span class="text-xs text-500">{{ r.inventariosAtivos }} ativo(s) · {{ r.inventariosFinalizados }} finalizado(s)</span>
           </p-card>
         </div>
         <div class="col-12 sm:col-6 lg:col-3">
-          <p-card styleClass="h-full">
-            <span class="text-500 text-sm font-medium">Validados</span>
-            <div class="text-3xl font-bold text-green-600 mt-2">{{ r.itensValidados }}</div>
+          <p-card styleClass="h-full ei-kpi-card ei-kpi-success">
+            <div class="flex justify-content-between align-items-start gap-2">
+              <span class="text-500 text-sm font-medium">Validados</span>
+              <span class="ei-kpi-icon bg-green-50 text-green-600"><i class="pi pi-check-circle"></i></span>
+            </div>
+            <div class="text-3xl font-bold text-green-600 mt-1">{{ r.itensValidados }}</div>
             <span class="text-xs text-500">Pendentes: {{ r.itensPendentes }}</span>
           </p-card>
         </div>
         <div class="col-12 sm:col-6 lg:col-3">
-          <p-card styleClass="h-full">
-            <span class="text-500 text-sm font-medium">Faltas / Sobras (unid.)</span>
-            <div class="flex align-items-baseline gap-3 mt-2">
+          <p-card styleClass="h-full ei-kpi-card ei-kpi-danger">
+            <div class="flex justify-content-between align-items-start gap-2">
+              <span class="text-500 text-sm font-medium">Faltas / Sobras (unid.)</span>
+              <span class="ei-kpi-icon bg-red-50 text-red-600"><i class="pi pi-arrows-v"></i></span>
+            </div>
+            <div class="flex align-items-baseline gap-3 mt-1">
               <span class="text-2xl font-bold text-red-600">-{{ r.totalFaltas }}</span>
               <span class="text-2xl font-bold text-blue-600">+{{ r.totalSobras }}</span>
             </div>
@@ -55,9 +64,12 @@
           </p-card>
         </div>
         <div class="col-12 sm:col-6 lg:col-3">
-          <p-card styleClass="h-full">
-            <span class="text-500 text-sm font-medium">Progresso</span>
-            <div class="text-3xl font-bold text-primary mt-2 mb-2">{{ r.progressoPercentual }}%</div>
+          <p-card styleClass="h-full ei-kpi-card ei-kpi-cyan">
+            <div class="flex justify-content-between align-items-start gap-2">
+              <span class="text-500 text-sm font-medium">Progresso</span>
+              <span class="ei-kpi-icon bg-cyan-50 text-cyan-600"><i class="pi pi-chart-line"></i></span>
+            </div>
+            <div class="text-3xl font-bold text-primary mt-1 mb-2">{{ r.progressoPercentual }}%</div>
             <p-progressBar [value]="r.progressoPercentual" [showValue]="false" styleClass="h-1rem" />
           </p-card>
         </div>
@@ -83,8 +95,14 @@
           </ng-template>
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="4" class="text-center text-600 py-4">
-                Nenhum item encontrado ainda. Crie um inventário e importe uma planilha.
+              <td colspan="4">
+                <app-empty-state
+                  icone="pi pi-box"
+                  titulo="Nenhum item em acompanhamento"
+                  descricao="Crie um inventário e importe uma planilha Excel ou CSV para acompanhar a contagem em tempo real."
+                  acaoLabel="Ir para Inventários"
+                  acaoIcone="pi pi-arrow-right"
+                  (acaoClique)="irParaInventarios()" />
               </td>
             </tr>
           </ng-template>
@@ -101,6 +119,16 @@
               </div>
               <p-tag [value]="item.status" [severity]="severidade(item.status)" />
             </div>
+          </p-card>
+        } @empty {
+          <p-card>
+            <app-empty-state
+              icone="pi pi-box"
+              titulo="Nenhum item em acompanhamento"
+              descricao="Crie um inventário e importe uma planilha para começar."
+              acaoLabel="Ir para Inventários"
+              acaoIcone="pi pi-arrow-right"
+              (acaoClique)="irParaInventarios()" />
           </p-card>
         }
       </div>
