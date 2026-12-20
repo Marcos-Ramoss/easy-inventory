@@ -10,6 +10,7 @@ import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ClienteDto } from '../../../cliente/models/cliente.models';
 import { ClienteService } from '../../../cliente/services/cliente.service';
 import { InventarioDto } from '../../models/inventario.models';
@@ -28,7 +29,8 @@ import { InventarioService } from '../../services/inventario.service';
     TagModule,
     DropdownModule,
     DialogModule,
-    InputTextModule
+    InputTextModule,
+    EmptyStateComponent
   ],
   templateUrl: './inventarios.component.html',
   styleUrl: './inventarios.component.scss'

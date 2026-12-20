@@ -1,10 +1,22 @@
-<div class="layout-wrapper flex min-h-screen surface-ground">
+<div class="layout-wrapper flex min-h-screen">
   <!-- Sidebar fixa no desktop -->
-  <aside class="layout-sidebar hidden md:flex flex-column justify-content-between surface-card border-right-1 surface-border">
+  <aside class="layout-sidebar hidden md:flex flex-column justify-content-between">
     <div class="flex flex-column">
-      <div class="sidebar-header flex align-items-center gap-2 px-4 border-bottom-1 surface-border">
-        <i class="pi pi-box text-primary text-2xl"></i>
-        <span class="font-bold text-xl text-900">Easy Inventory</span>
+      <div class="sidebar-header flex align-items-center gap-3 px-4">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="eiBrandGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#3B82F6" />
+              <stop offset="100%" stop-color="#06B6D4" />
+            </linearGradient>
+          </defs>
+          <rect width="36" height="36" rx="10" fill="url(#eiBrandGrad)" />
+          <path d="M10 12H12.5V24H10V12ZM14.5 12H16V24H14.5V12ZM18 12H20.5V24H18V12ZM22.5 12H24V24H22.5V12ZM25.5 12H27V24H25.5V12Z" fill="white" fill-opacity="0.92" />
+        </svg>
+        <div class="flex flex-column">
+          <span class="sidebar-brand-title font-bold text-lg line-height-2">Easy Inventory</span>
+          <span class="sidebar-brand-sub">Contagem Inteligente</span>
+        </div>
       </div>
 
       <nav class="flex flex-column gap-1 p-3">
@@ -12,7 +24,7 @@
           <a
             [routerLink]="item.route"
             routerLinkActive="nav-item-active"
-            class="nav-item flex align-items-center gap-3 px-3 py-2 border-round no-underline text-700 font-medium">
+            class="nav-item flex align-items-center gap-3 px-3 py-2 border-round no-underline font-medium">
             <i [class]="item.icon + ' text-lg'"></i>
             <span>{{ item.label }}</span>
           </a>
@@ -20,14 +32,14 @@
       </nav>
     </div>
 
-    <div class="p-3 border-top-1 surface-border flex flex-column gap-3">
+    <div class="sidebar-footer p-3 flex flex-column gap-3">
       @if (usuario(); as user) {
         <div class="flex align-items-center justify-content-between gap-2 px-1">
           <div class="flex flex-column overflow-hidden">
-            <span class="text-sm font-semibold text-900 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+            <span class="text-sm font-semibold text-white white-space-nowrap overflow-hidden text-overflow-ellipsis">
               {{ user.nome }}
             </span>
-            <span class="text-xs text-500 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+            <span class="text-xs text-400 white-space-nowrap overflow-hidden text-overflow-ellipsis">
               {{ user.email }}
             </span>
           </div>
@@ -55,7 +67,10 @@
           [text]="true"
           (onClick)="menuMobileVisivel.set(true)"
           ariaLabel="Abrir menu" />
-        <i class="pi pi-box text-primary text-xl"></i>
+        <svg width="26" height="26" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#2563EB" />
+          <path d="M10 12H12.5V24H10V12ZM14.5 12H16V24H14.5V12ZM18 12H20.5V24H18V12ZM22.5 12H24V24H22.5V12ZM25.5 12H27V24H25.5V12Z" fill="white" />
+        </svg>
         <span class="font-bold text-lg text-900">Easy Inventory</span>
       </div>
       @if (usuario(); as user) {

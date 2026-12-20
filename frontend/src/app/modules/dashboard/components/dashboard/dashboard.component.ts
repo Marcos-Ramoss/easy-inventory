@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { CardModule } from 'primeng/card';
 import { DropdownModule } from 'primeng/dropdown';
@@ -8,6 +9,7 @@ import { ProgressBarModule } from 'primeng/progressbar';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ClienteDto } from '../../../cliente/models/cliente.models';
 import { ClienteService } from '../../../cliente/services/cliente.service';
 import { DashboardResumoDto } from '../../models/dashboard.models';
@@ -24,7 +26,8 @@ import { DashboardService } from '../../services/dashboard.service';
     ProgressBarModule,
     SkeletonModule,
     TableModule,
-    TagModule
+    TagModule,
+    EmptyStateComponent
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss'
@@ -33,6 +36,7 @@ export class DashboardComponent implements OnInit {
   private readonly clienteService = inject(ClienteService);
   private readonly dashboardService = inject(DashboardService);
   private readonly messageService = inject(MessageService);
+  private readonly router = inject(Router);
 
   readonly clientes = signal<ClienteDto[]>([]);
   readonly resumo = signal<DashboardResumoDto | null>(null);
@@ -79,6 +83,10 @@ export class DashboardComponent implements OnInit {
         });
       }
     });
+  }
+
+  irParaInventarios(): void {
+    this.router.navigate(['/inventarios']);
   }
 
   severidade(status: string): 'success' | 'warning' | 'danger' | 'info' {

@@ -56,8 +56,14 @@
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="4" class="text-center text-600 py-4">
-            Nenhum inventário encontrado para este cliente.
+          <td colspan="4">
+            <app-empty-state
+              icone="pi pi-clipboard"
+              titulo="Nenhum inventário encontrado"
+              descricao="Crie um novo inventário para este cliente e importe a planilha de estoque."
+              acaoLabel="Novo inventário"
+              [acaoDesabilitada]="!clienteSelecionadoId"
+              (acaoClique)="abrirModalNovo()" />
           </td>
         </tr>
       </ng-template>
