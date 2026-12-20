@@ -4,6 +4,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CalendarModule } from 'primeng/calendar';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
@@ -26,6 +27,7 @@ import { InventarioService } from '../../services/inventario.service';
     CardModule,
     TableModule,
     ButtonModule,
+    CalendarModule,
     TagModule,
     DropdownModule,
     DialogModule,
@@ -51,7 +53,7 @@ export class InventariosComponent implements OnInit {
   modalVisivel = false;
 
   readonly form = this.fb.nonNullable.group({
-    data: [new Date().toISOString().slice(0, 10), Validators.required]
+    data: [new Date(), Validators.required]
   });
 
   ngOnInit(): void {
@@ -93,7 +95,7 @@ export class InventariosComponent implements OnInit {
 
   abrirModalNovo(): void {
     this.form.reset({
-      data: new Date().toISOString().slice(0, 10)
+      data: new Date()
     });
     this.modalVisivel = true;
   }
@@ -106,7 +108,7 @@ export class InventariosComponent implements OnInit {
     this.inventarioService
       .criar({
         clienteId: this.clienteSelecionadoId,
-        data: val.data
+        data: this.formatarDataIso(val.data)
       })
       .subscribe({
         next: (criado) => {
@@ -132,6 +134,13 @@ export class InventariosComponent implements OnInit {
 
   abrirDetalhe(id: string): void {
     this.router.navigate(['/inventarios', id]);
+  }
+
+  private formatarDataIso(data: Date): string {
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const dia = String(data.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
   }
 
   severidadeStatus(status: string): 'info' | 'success' | 'warning' | 'danger' {
