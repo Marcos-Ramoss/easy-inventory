@@ -8,7 +8,7 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
-import { FileSelectEvent, FileUploadModule } from 'primeng/fileupload';
+import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputTextareaModule } from 'primeng/inputtextarea';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -166,10 +166,12 @@ export class ImportacaoInventarioComponent implements OnInit {
     });
   }
 
-  aoSelecionarArquivo(event: FileSelectEvent): void {
+  aoSelecionarArquivo(event: FileSelectEvent, fileUpload?: FileUpload): void {
     const file = event.files?.[0];
     if (!file) return;
     this.arquivoSelecionado = file;
+    // Limpa o estado interno do p-fileUpload basic para permitir selecionar outro arquivo em seguida
+    fileUpload?.clear();
 
     this.inventarioService.previewImportacao(this.inventarioId, file).subscribe({
       next: (prev) => this.preview.set(prev),
@@ -180,6 +182,11 @@ export class ImportacaoInventarioComponent implements OnInit {
           detail: err?.error?.message ?? 'Erro ao ler a planilha.'
         })
     });
+  }
+
+  cancelarPreview(): void {
+    this.preview.set(null);
+    this.arquivoSelecionado = null;
   }
 
   confirmar(): void {

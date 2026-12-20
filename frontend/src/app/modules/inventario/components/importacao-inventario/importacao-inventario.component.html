@@ -53,13 +53,14 @@
 
         <div class="flex align-items-center gap-3 flex-wrap">
           <p-fileUpload
+            #fileUpload
             mode="basic"
             chooseLabel="Selecionar planilha (.xlsx, .xls, .csv)"
             accept=".xlsx,.xls,.csv"
             invalidFileTypeMessageSummary="Formato inválido:"
             invalidFileTypeMessageDetail="Envie um arquivo .xlsx, .xls ou .csv."
             [auto]="false"
-            (onSelect)="aoSelecionarArquivo($event)" />
+            (onSelect)="aoSelecionarArquivo($event, fileUpload)" />
 
           @if (preview(); as prev) {
             <p-button
@@ -69,6 +70,13 @@
               [loading]="confirmando()"
               [disabled]="prev.linhasComErro > 0 || confirmando()"
               (onClick)="confirmar()" />
+            <p-button
+              label="Cancelar"
+              icon="pi pi-times"
+              [outlined]="true"
+              severity="secondary"
+              [disabled]="confirmando()"
+              (onClick)="cancelarPreview()" />
           }
         </div>
 
