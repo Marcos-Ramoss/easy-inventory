@@ -8,11 +8,13 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
+import { DropdownModule } from 'primeng/dropdown';
 import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputTextareaModule } from 'primeng/inputtextarea';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { TableModule } from 'primeng/table';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { UsuarioClienteDto } from '../../../cliente/models/cliente.models';
@@ -36,9 +38,11 @@ import { InventarioService } from '../../services/inventario.service';
     CardModule,
     ButtonModule,
     DialogModule,
+    DropdownModule,
     InputTextModule,
     InputTextareaModule,
     MultiSelectModule,
+    PaginatorModule,
     TagModule,
     TableModule,
     FileUploadModule,
@@ -69,6 +73,53 @@ export class ImportacaoInventarioComponent implements OnInit {
   readonly resolvendoExcecao = signal(false);
   readonly finalizandoInventario = signal(false);
   readonly exportando = signal(false);
+  readonly exportandoPdf = signal(false);
+  readonly baixandoModelo = signal(false);
+
+  readonly filtroBusca = signal('');
+  readonly filtroOperador = signal<string | null>(null);
+  readonly somenteDivergencias = signal(false);
+  readonly pageReconciliacao = signal(0);
+  readonly rowsReconciliacao = signal(15);
+  readonly totalElementosReconciliacao = signal(0);
+  readonly totalProdutosReconciliacao = signal(0);
+  readonly totalSemDivergencia = signal(0);
+  readonly totalComDivergencia = signal(0);
+  readonly operadoresNomes = signal<string[]>([]);
+
+  readonly operadoresFiltro = computed(() =>
+    this.operadoresNomes().map((nome) => ({ label: nome, value: nome }))
+  );
+
+  aplicarFiltrosReconciliacao(): void {
+    this.pageReconciliacao.set(0);
+    this.carregarDivergenciasPaginadas();
+  }
+
+  aoPaginarReconciliacao(event: TableLazyLoadEvent): void {
+    const rows = event.rows ?? this.rowsReconciliacao();
+    const first = event.first ?? 0;
+    const page = Math.floor(first / rows);
+    this.rowsReconciliacao.set(rows);
+    this.pageReconciliacao.set(page);
+    this.carregarDivergenciasPaginadas();
+  }
+
+  aoPaginarMobile(event: PaginatorState): void {
+    const rows = event.rows ?? this.rowsReconciliacao();
+    const page = event.page ?? 0;
+    this.rowsReconciliacao.set(rows);
+    this.pageReconciliacao.set(page);
+    this.carregarDivergenciasPaginadas();
+  }
+
+  limparFiltrosReconciliacao(): void {
+    this.filtroBusca.set('');
+    this.filtroOperador.set(null);
+    this.somenteDivergencias.set(false);
+    this.pageReconciliacao.set(0);
+    this.carregarDivergenciasPaginadas();
+  }
 
   readonly podeFinalizar = computed(() => {
     const det = this.detalhe();
@@ -77,17 +128,6 @@ export class ImportacaoInventarioComponent implements OnInit {
     }
     return det.itens.length > 0 && det.itens.every((i) => i.status === 'VALIDADO');
   });
-
-  readonly totalProdutosReconciliacao = computed(() => this.divergencias().length);
-  readonly totalSemDivergencia = computed(
-    () => this.divergencias().filter((d) => d.status === 'VALIDADO' && d.diferenca === 0).length
-  );
-  readonly totalComDivergencia = computed(
-    () =>
-      this.divergencias().filter(
-        (d) => (d.diferenca !== null && d.diferenca !== 0) || d.status === 'ANALISE_SUPERVISOR'
-      ).length
-  );
 
   labelDistribuir(rodada: ContagemEtapaResumoDto): string {
     if (rodada.numeroContagem === 1) {
@@ -130,9 +170,7 @@ export class ImportacaoInventarioComponent implements OnInit {
         this.contagemService.listarPorInventario(this.inventarioId).subscribe({
           next: (lista) => this.rodadas.set(lista)
         });
-        this.inventarioService.listarDivergencias(this.inventarioId).subscribe({
-          next: (lista) => this.divergencias.set(lista)
-        });
+        this.carregarDivergenciasPaginadas();
       });
   }
 
@@ -161,9 +199,29 @@ export class ImportacaoInventarioComponent implements OnInit {
     this.clienteService.listarUsuarios(clienteId).subscribe({
       next: (usuarios) => this.operadores.set(usuarios)
     });
-    this.inventarioService.listarDivergencias(this.inventarioId).subscribe({
-      next: (lista) => this.divergencias.set(lista)
-    });
+    this.carregarDivergenciasPaginadas();
+  }
+
+  carregarDivergenciasPaginadas(): void {
+    if (!this.inventarioId) return;
+    this.inventarioService
+      .listarDivergenciasPaginado(this.inventarioId, {
+        busca: this.filtroBusca(),
+        operador: this.filtroOperador(),
+        somenteDivergencias: this.somenteDivergencias(),
+        page: this.pageReconciliacao(),
+        size: this.rowsReconciliacao()
+      })
+      .subscribe({
+        next: (res) => {
+          this.divergencias.set(res.itens);
+          this.totalElementosReconciliacao.set(res.totalElementos);
+          this.totalProdutosReconciliacao.set(res.totalProdutos);
+          this.totalSemDivergencia.set(res.totalSemDivergencia);
+          this.totalComDivergencia.set(res.totalComDivergencia);
+          this.operadoresNomes.set(res.operadores);
+        }
+      });
   }
 
   aoSelecionarArquivo(event: FileSelectEvent, fileUpload?: FileUpload): void {
@@ -378,6 +436,54 @@ export class ImportacaoInventarioComponent implements OnInit {
           severity: 'error',
           summary: 'Erro',
           detail: 'Erro ao exportar relatório Excel.'
+        });
+      }
+    });
+  }
+
+  exportarPdf(): void {
+    this.exportandoPdf.set(true);
+
+    this.inventarioService.exportarRelatorioPdf(this.inventarioId).subscribe({
+      next: (blob) => {
+        this.exportandoPdf.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `relatorio-inventario-${this.inventarioId.slice(0, 8)}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => {
+        this.exportandoPdf.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Erro ao exportar relatório PDF.'
+        });
+      }
+    });
+  }
+
+  baixarModelo(): void {
+    this.baixandoModelo.set(true);
+
+    this.inventarioService.baixarModeloPlanilha().subscribe({
+      next: (blob) => {
+        this.baixandoModelo.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'modelo-importacao-easy-inventory.xlsx';
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => {
+        this.baixandoModelo.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Erro ao baixar planilha modelo.'
         });
       }
     });

@@ -1,12 +1,14 @@
 package com.easyinventory.cliente.api.controller;
 
 import com.easyinventory.cliente.api.dto.AtualizarClienteRequest;
+import com.easyinventory.cliente.api.dto.AtualizarUsuarioClienteRequest;
 import com.easyinventory.cliente.api.dto.ClienteResponse;
 import com.easyinventory.cliente.api.dto.CriarClienteRequest;
 import com.easyinventory.cliente.api.dto.CriarUsuarioClienteRequest;
 import com.easyinventory.cliente.api.dto.UsuarioClienteResponse;
 import com.easyinventory.cliente.application.mapper.ClienteMapper;
 import com.easyinventory.cliente.application.usecase.AtualizarClienteUseCase;
+import com.easyinventory.cliente.application.usecase.AtualizarUsuarioClienteUseCase;
 import com.easyinventory.cliente.application.usecase.CriarClienteUseCase;
 import com.easyinventory.cliente.application.usecase.CriarUsuarioClienteUseCase;
 import com.easyinventory.cliente.application.usecase.ExcluirClienteUseCase;
@@ -40,6 +42,7 @@ public class ClienteController {
     private final ListarClientesUseCase listarClientesUseCase;
     private final ListarUsuariosClienteUseCase listarUsuariosClienteUseCase;
     private final CriarUsuarioClienteUseCase criarUsuarioClienteUseCase;
+    private final AtualizarUsuarioClienteUseCase atualizarUsuarioClienteUseCase;
     private final ClienteMapper clienteMapper;
 
     public ClienteController(
@@ -49,6 +52,7 @@ public class ClienteController {
             ListarClientesUseCase listarClientesUseCase,
             ListarUsuariosClienteUseCase listarUsuariosClienteUseCase,
             CriarUsuarioClienteUseCase criarUsuarioClienteUseCase,
+            AtualizarUsuarioClienteUseCase atualizarUsuarioClienteUseCase,
             ClienteMapper clienteMapper
     ) {
         this.criarClienteUseCase = criarClienteUseCase;
@@ -57,6 +61,7 @@ public class ClienteController {
         this.listarClientesUseCase = listarClientesUseCase;
         this.listarUsuariosClienteUseCase = listarUsuariosClienteUseCase;
         this.criarUsuarioClienteUseCase = criarUsuarioClienteUseCase;
+        this.atualizarUsuarioClienteUseCase = atualizarUsuarioClienteUseCase;
         this.clienteMapper = clienteMapper;
     }
 
@@ -100,10 +105,14 @@ public class ClienteController {
     @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ResponseEntity<List<UsuarioClienteResponse>> listarUsuarios(
             @PathVariable UUID clienteId,
+            @RequestParam(required = false) String busca,
+            @RequestParam(required = false) String status,
             Authentication authentication
     ) {
         UUID solicitanteId = (UUID) authentication.getPrincipal();
-        List<UsuarioClienteResponse> responses = listarUsuariosClienteUseCase.executar(clienteId, solicitanteId).stream()
+        List<UsuarioClienteResponse> responses = listarUsuariosClienteUseCase
+                .executar(clienteId, solicitanteId, busca, status)
+                .stream()
                 .map(clienteMapper::toUsuarioResponse)
                 .toList();
         return ResponseEntity.ok(responses);
@@ -121,5 +130,19 @@ public class ClienteController {
                 clienteMapper.toCommand(clienteId, request, solicitanteId));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(clienteMapper.toUsuarioResponse(usuario));
+    }
+
+    @PutMapping("/{clienteId}/usuarios/{usuarioId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
+    public ResponseEntity<UsuarioClienteResponse> atualizarUsuario(
+            @PathVariable UUID clienteId,
+            @PathVariable UUID usuarioId,
+            @Valid @RequestBody AtualizarUsuarioClienteRequest request,
+            Authentication authentication
+    ) {
+        UUID solicitanteId = (UUID) authentication.getPrincipal();
+        var usuario = atualizarUsuarioClienteUseCase.executar(
+                clienteMapper.toCommand(clienteId, usuarioId, request, solicitanteId));
+        return ResponseEntity.ok(clienteMapper.toUsuarioResponse(usuario));
     }
 }

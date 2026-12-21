@@ -23,11 +23,48 @@
     </div>
   </div>
 
+  <!-- Filtros -->
+  <p-card>
+    <form (ngSubmit)="pesquisarUsuarios()" class="flex flex-column md:flex-row gap-2">
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="buscaFiltro"
+        name="buscaFiltro"
+        placeholder="Buscar por nome, CPF ou e-mail"
+        class="flex-1 touch-control" />
+      <p-dropdown
+        [options]="statusOpcoes"
+        [(ngModel)]="statusFiltro"
+        name="statusFiltro"
+        [showClear]="true"
+        placeholder="Todos os status"
+        styleClass="w-full md:w-12rem" />
+      <div class="flex gap-2">
+        <p-button
+          type="submit"
+          label="Pesquisar"
+          icon="pi pi-search"
+          styleClass="touch-control flex-1 md:flex-none" />
+        <p-button
+          type="button"
+          label="Limpar"
+          icon="pi pi-times"
+          [outlined]="true"
+          severity="secondary"
+          styleClass="touch-control flex-1 md:flex-none"
+          (onClick)="limparFiltros()" />
+      </div>
+    </form>
+  </p-card>
+
   <p-card styleClass="hidden md:block">
     <p-table
       [value]="usuarios()"
       [loading]="carregando()"
-      [tableStyle]="{ 'min-width': '36rem' }"
+      [paginator]="true"
+      [rows]="10"
+      [tableStyle]="{ 'min-width': '44rem' }"
       styleClass="p-datatable-sm">
       <ng-template pTemplate="header">
         <tr>
@@ -35,6 +72,10 @@
           <th>CPF</th>
           <th>E-mail</th>
           <th>Perfil</th>
+          <th>Status</th>
+          @if (podeCriar()) {
+            <th>Ações</th>
+          }
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-user>
@@ -43,12 +84,38 @@
           <td>{{ user.cpf || '—' }}</td>
           <td>{{ user.email }}</td>
           <td><p-tag [value]="user.perfil" [severity]="severidadePerfil(user.perfil)" /></td>
+          <td>
+            <p-tag
+              [value]="user.status"
+              [severity]="user.status === 'ATIVO' ? 'success' : 'secondary'" />
+          </td>
+          @if (podeCriar()) {
+            <td>
+              <div class="flex gap-1">
+                <p-button
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  size="small"
+                  severity="secondary"
+                  (onClick)="abrirModalEditar(user)" />
+                <p-button
+                  [icon]="user.status === 'ATIVO' ? 'pi pi-ban' : 'pi pi-check-circle'"
+                  [text]="true"
+                  size="small"
+                  [severity]="user.status === 'ATIVO' ? 'warning' : 'success'"
+                  (onClick)="alternarStatus(user)" />
+              </div>
+            </td>
+          }
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="4" class="text-center text-600 py-4">
-            Nenhum usuário vinculado a este cliente.
+          <td [attr.colspan]="podeCriar() ? 6 : 5">
+            <app-empty-state
+              icone="pi pi-users"
+              titulo="Nenhum usuário encontrado"
+              descricao="Cadastre operadores ou gerentes para este cliente ou ajuste os filtros de busca." />
           </td>
         </tr>
       </ng-template>
@@ -58,28 +125,60 @@
   <div class="flex flex-column gap-2 md:hidden">
     @for (user of usuarios(); track user.usuarioId) {
       <p-card>
-        <div class="flex justify-content-between align-items-center gap-2">
-          <div class="min-w-0">
-            <div class="font-semibold text-900 white-space-nowrap overflow-hidden text-overflow-ellipsis">
-              {{ user.nome }}
+        <div class="flex flex-column gap-2">
+          <div class="flex justify-content-between align-items-start gap-2">
+            <div class="min-w-0">
+              <div class="font-semibold text-900 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+                {{ user.nome }}
+              </div>
+              <div class="text-xs text-500 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+                {{ user.email }}
+              </div>
             </div>
-            <div class="text-xs text-500 white-space-nowrap overflow-hidden text-overflow-ellipsis">
-              {{ user.email }}
+            <div class="flex gap-1">
+              <p-tag [value]="user.perfil" [severity]="severidadePerfil(user.perfil)" />
+              <p-tag [value]="user.status" [severity]="user.status === 'ATIVO' ? 'success' : 'secondary'" />
             </div>
           </div>
-          <p-tag [value]="user.perfil" [severity]="severidadePerfil(user.perfil)" />
+
+          @if (podeCriar()) {
+            <div class="flex gap-2 pt-2 border-top-1 surface-border">
+              <p-button
+                label="Editar"
+                icon="pi pi-pencil"
+                size="small"
+                [outlined]="true"
+                styleClass="flex-1 touch-control"
+                (onClick)="abrirModalEditar(user)" />
+              <p-button
+                [label]="user.status === 'ATIVO' ? 'Inativar' : 'Ativar'"
+                [icon]="user.status === 'ATIVO' ? 'pi pi-ban' : 'pi pi-check-circle'"
+                size="small"
+                [outlined]="true"
+                [severity]="user.status === 'ATIVO' ? 'warning' : 'success'"
+                styleClass="flex-1 touch-control"
+                (onClick)="alternarStatus(user)" />
+            </div>
+          }
         </div>
+      </p-card>
+    } @empty {
+      <p-card>
+        <app-empty-state
+          icone="pi pi-users"
+          titulo="Nenhum usuário encontrado"
+          descricao="Cadastre operadores ou gerentes para este cliente." />
       </p-card>
     }
   </div>
 </div>
 
 <p-dialog
-  header="Novo Usuário"
+  [header]="usuarioEmEdicaoId ? 'Editar Usuário' : 'Novo Usuário'"
   [(visible)]="modalVisivel"
   [modal]="true"
   [style]="{ width: '460px', maxWidth: '95vw' }">
-  <form [formGroup]="form" (ngSubmit)="criarUsuario()" class="flex flex-column gap-3 pt-2">
+  <form [formGroup]="form" (ngSubmit)="salvarUsuario()" class="flex flex-column gap-3 pt-2">
     <div class="flex flex-column gap-2">
       <label for="nome" class="font-medium text-sm">Nome completo</label>
       <input id="nome" type="text" pInputText formControlName="nome" placeholder="Ex: João Silva" class="w-full" />
@@ -96,7 +195,9 @@
     </div>
 
     <div class="flex flex-column gap-2">
-      <label for="senha" class="font-medium text-sm">Senha inicial</label>
+      <label for="senha" class="font-medium text-sm">
+        {{ usuarioEmEdicaoId ? 'Nova senha (opcional)' : 'Senha inicial' }}
+      </label>
       <p-password
         inputId="senha"
         formControlName="senha"
@@ -104,7 +205,7 @@
         [toggleMask]="true"
         styleClass="w-full"
         inputStyleClass="w-full"
-        placeholder="Mínimo 6 caracteres" />
+        [placeholder]="usuarioEmEdicaoId ? 'Deixe em branco para manter a atual' : 'Mínimo 6 caracteres'" />
     </div>
 
     <div class="flex flex-column gap-2">
@@ -117,9 +218,26 @@
         styleClass="w-full" />
     </div>
 
+    @if (usuarioEmEdicaoId) {
+      <div class="flex flex-column gap-2">
+        <label class="font-medium text-sm">Status</label>
+        <p-dropdown
+          [options]="statusOpcoes"
+          formControlName="status"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="w-full" />
+      </div>
+    }
+
     <div class="flex justify-content-end gap-2 mt-2">
       <p-button label="Cancelar" [text]="true" severity="secondary" (onClick)="modalVisivel = false" />
-      <p-button type="submit" label="Cadastrar" icon="pi pi-check" [loading]="salvando()" [disabled]="form.invalid || salvando()" />
+      <p-button
+        type="submit"
+        [label]="usuarioEmEdicaoId ? 'Salvar alterações' : 'Cadastrar'"
+        icon="pi pi-check"
+        [loading]="salvando()"
+        [disabled]="form.invalid || salvando()" />
     </div>
   </form>
 </p-dialog>

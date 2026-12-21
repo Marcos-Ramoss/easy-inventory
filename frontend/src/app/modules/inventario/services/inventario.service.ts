@@ -3,6 +3,8 @@ import { Observable } from 'rxjs';
 import {
   CriarInventarioPayload,
   DivergenciaItemDto,
+  DivergenciasPaginadasDto,
+  FiltroDivergenciasParams,
   ImportacaoConfirmacaoDto,
   ImportacaoPreviewDto,
   InventarioDetalheDto,
@@ -48,6 +50,13 @@ export class InventarioService {
     return this.inventarioRepository.listarDivergencias(inventarioId);
   }
 
+  listarDivergenciasPaginado(
+    inventarioId: string,
+    filtros: FiltroDivergenciasParams
+  ): Observable<DivergenciasPaginadasDto> {
+    return this.inventarioRepository.listarDivergenciasPaginado(inventarioId, filtros);
+  }
+
   resolverExcecao(
     inventarioId: string,
     itemId: string,
@@ -62,5 +71,13 @@ export class InventarioService {
 
   exportarRelatorioXlsx(inventarioId: string): Observable<Blob> {
     return this.inventarioRepository.exportarRelatorioXlsx(inventarioId);
+  }
+
+  exportarRelatorioPdf(inventarioId: string): Observable<Blob> {
+    return this.inventarioRepository.exportarRelatorioPdf(inventarioId);
+  }
+
+  baixarModeloPlanilha(): Observable<Blob> {
+    return this.inventarioRepository.baixarModeloPlanilha();
   }
 }

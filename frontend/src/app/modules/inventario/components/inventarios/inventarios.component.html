@@ -25,6 +25,8 @@
     <p-table
       [value]="inventarios()"
       [loading]="carregando()"
+      [paginator]="true"
+      [rows]="10"
       [tableStyle]="{ 'min-width': '44rem' }"
       styleClass="p-datatable-sm">
       <ng-template pTemplate="header">

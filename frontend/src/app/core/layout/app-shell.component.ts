@@ -18,6 +18,7 @@ const ALL_MENU_ITEMS: NavMenuItem[] = [
   { label: 'Inventários', icon: 'pi pi-list', route: '/inventarios', roles: ['ADMIN', 'GERENTE'] },
   { label: 'Clientes', icon: 'pi pi-building', route: '/clientes', roles: ['ADMIN'] },
   { label: 'Usuários', icon: 'pi pi-users', route: '/usuarios', roles: ['ADMIN', 'GERENTE'] },
+  { label: 'Modelo PDF', icon: 'pi pi-file-pdf', route: '/configuracao-pdf', roles: ['ADMIN', 'GERENTE'] },
   { label: 'Contagem Mobile', icon: 'pi pi-barcode', route: '/contagem', roles: ['ADMIN', 'GERENTE', 'OPERADOR'] }
 ];
 

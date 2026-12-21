@@ -93,4 +93,30 @@ public class Usuario {
     public boolean isAtivo() {
         return "ATIVO".equalsIgnoreCase(this.status);
     }
+
+    public void atualizarDados(
+            String nome,
+            String cpf,
+            PerfilUsuario perfil,
+            String status,
+            String novaSenhaHash,
+            UUID alteradoPor
+    ) {
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("Nome do usuário é obrigatório.");
+        }
+        String statusNormalizado = status != null ? status.trim().toUpperCase() : "ATIVO";
+        if (!"ATIVO".equals(statusNormalizado) && !"INATIVO".equals(statusNormalizado)) {
+            throw new IllegalArgumentException("Status do usuário deve ser ATIVO ou INATIVO.");
+        }
+        this.nome = nome.trim();
+        this.cpf = Cpf.normalizarOuNulo(cpf);
+        this.perfil = perfil;
+        this.status = statusNormalizado;
+        if (novaSenhaHash != null && !novaSenhaHash.isBlank()) {
+            this.senhaHash = novaSenhaHash;
+        }
+        this.alteradoEm = OffsetDateTime.now();
+        this.alteradoPor = alteradoPor;
+    }
 }

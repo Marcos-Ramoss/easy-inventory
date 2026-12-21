@@ -87,7 +87,7 @@
 
       <!-- Desktop: Tabela -->
       <div class="hidden md:block">
-        <p-table [value]="clientes()" styleClass="p-datatable-sm">
+        <p-table [value]="clientes()" [paginator]="true" [rows]="10" styleClass="p-datatable-sm">
           <ng-template pTemplate="header">
             <tr>
               <th>Nome da Empresa</th>

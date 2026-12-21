@@ -54,6 +54,15 @@ public class ValidatorCliente {
         }
     }
 
+    public Usuario validarUsuarioDoClienteParaEdicao(UUID clienteId, UUID usuarioId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new AcessoClienteNegadoException("Usuário não encontrado."));
+        if (!clienteId.equals(usuario.getClienteId())) {
+            throw new AcessoClienteNegadoException("Usuário selecionado não pertence a este cliente.");
+        }
+        return usuario;
+    }
+
     public void validarCnpjUnico(String cnpjNormalizado, UUID clienteIdIgnorado) {
         if (cnpjNormalizado == null || cnpjNormalizado.isBlank()) {
             return;

@@ -22,6 +22,7 @@ export interface UsuarioClienteDto {
   cpf: string | null;
   email: string;
   perfil: string;
+  status: 'ATIVO' | 'INATIVO';
 }
 
 export interface CriarUsuarioClientePayload {
@@ -30,4 +31,12 @@ export interface CriarUsuarioClientePayload {
   email: string;
   senha: string;
   perfil: 'ADMIN' | 'GERENTE' | 'OPERADOR';
+}
+
+export interface AtualizarUsuarioClientePayload {
+  nome: string;
+  cpf?: string | null;
+  perfil: 'ADMIN' | 'GERENTE' | 'OPERADOR';
+  status: 'ATIVO' | 'INATIVO';
+  novaSenha?: string | null;
 }
