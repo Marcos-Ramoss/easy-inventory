@@ -53,6 +53,15 @@ export const routes: Routes = [
         data: { roles: ['ADMIN', 'GERENTE'] }
       },
       {
+        path: 'configuracao-pdf',
+        loadComponent: () =>
+          import('./modules/relatorio/components/configuracao-pdf/configuracao-pdf.component').then(
+            (m) => m.ConfiguracaoPdfComponent
+          ),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN', 'GERENTE'] }
+      },
+      {
         path: 'contagem',
         loadComponent: () =>
           import('./modules/contagem/components/contagem-mobile/contagem-mobile.component').then(

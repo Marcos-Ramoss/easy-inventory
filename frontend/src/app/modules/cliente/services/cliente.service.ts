@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AtualizarClientePayload,
+  AtualizarUsuarioClientePayload,
   ClienteDto,
   CriarClientePayload,
   CriarUsuarioClientePayload,
@@ -29,11 +30,19 @@ export class ClienteService {
     return this.clienteRepository.excluir(clienteId);
   }
 
-  listarUsuarios(clienteId: string): Observable<UsuarioClienteDto[]> {
-    return this.clienteRepository.listarUsuarios(clienteId);
+  listarUsuarios(clienteId: string, busca?: string, status?: string | null): Observable<UsuarioClienteDto[]> {
+    return this.clienteRepository.listarUsuarios(clienteId, busca, status);
   }
 
   criarUsuario(clienteId: string, payload: CriarUsuarioClientePayload): Observable<UsuarioClienteDto> {
     return this.clienteRepository.criarUsuario(clienteId, payload);
+  }
+
+  atualizarUsuario(
+    clienteId: string,
+    usuarioId: string,
+    payload: AtualizarUsuarioClientePayload
+  ): Observable<UsuarioClienteDto> {
+    return this.clienteRepository.atualizarUsuario(clienteId, usuarioId, payload);
   }
 }

@@ -2,11 +2,13 @@ package com.easyinventory.cliente.application.mapper;
 
 import com.easyinventory.auth.domain.model.Usuario;
 import com.easyinventory.cliente.api.dto.AtualizarClienteRequest;
+import com.easyinventory.cliente.api.dto.AtualizarUsuarioClienteRequest;
 import com.easyinventory.cliente.api.dto.ClienteResponse;
 import com.easyinventory.cliente.api.dto.CriarClienteRequest;
 import com.easyinventory.cliente.api.dto.CriarUsuarioClienteRequest;
 import com.easyinventory.cliente.api.dto.UsuarioClienteResponse;
 import com.easyinventory.cliente.application.command.AtualizarClienteCommand;
+import com.easyinventory.cliente.application.command.AtualizarUsuarioClienteCommand;
 import com.easyinventory.cliente.application.command.CriarClienteCommand;
 import com.easyinventory.cliente.application.command.CriarUsuarioClienteCommand;
 import com.easyinventory.cliente.domain.model.Cliente;
@@ -45,6 +47,24 @@ public class ClienteMapper {
         );
     }
 
+    public AtualizarUsuarioClienteCommand toCommand(
+            UUID clienteId,
+            UUID usuarioId,
+            AtualizarUsuarioClienteRequest request,
+            UUID solicitanteId
+    ) {
+        return new AtualizarUsuarioClienteCommand(
+                clienteId,
+                usuarioId,
+                request.getNome().trim(),
+                request.getCpf() != null ? request.getCpf().trim() : null,
+                request.getPerfil(),
+                request.getStatus().trim().toUpperCase(),
+                request.getNovaSenha(),
+                solicitanteId
+        );
+    }
+
     public ClienteResponse toResponse(Cliente cliente) {
         return new ClienteResponse(
                 cliente.getId(),
@@ -60,7 +80,8 @@ public class ClienteMapper {
                 usuario.getNome(),
                 usuario.getCpf(),
                 usuario.getEmail(),
-                usuario.getPerfil().name()
+                usuario.getPerfil().name(),
+                usuario.getStatus()
         );
     }
 }

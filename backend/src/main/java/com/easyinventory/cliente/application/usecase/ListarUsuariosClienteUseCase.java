@@ -25,7 +25,24 @@ public class ListarUsuariosClienteUseCase {
 
     @Transactional(readOnly = true)
     public List<Usuario> executar(UUID clienteId, UUID solicitanteId) {
+        return executar(clienteId, solicitanteId, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Usuario> executar(UUID clienteId, UUID solicitanteId, String busca, String status) {
         validatorCliente.validarAcessoCliente(clienteId, solicitanteId);
-        return usuarioRepository.findByClienteIdOrderByNomeAsc(clienteId);
+        List<Usuario> usuarios = usuarioRepository.findByClienteIdOrderByNomeAsc(clienteId);
+
+        String termo = busca != null ? busca.trim().toLowerCase() : "";
+        String digitos = termo.replaceAll("\\D", "");
+        String statusFiltro = status != null ? status.trim().toUpperCase() : "";
+
+        return usuarios.stream()
+                .filter(u -> statusFiltro.isEmpty() || statusFiltro.equalsIgnoreCase(u.getStatus()))
+                .filter(u -> termo.isEmpty()
+                        || u.getNome().toLowerCase().contains(termo)
+                        || u.getEmail().toLowerCase().contains(termo)
+                        || (!digitos.isEmpty() && u.getCpf() != null && u.getCpf().contains(digitos)))
+                .toList();
     }
 }

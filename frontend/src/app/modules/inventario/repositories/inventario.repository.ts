@@ -1,10 +1,12 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   CriarInventarioPayload,
   DivergenciaItemDto,
+  DivergenciasPaginadasDto,
+  FiltroDivergenciasParams,
   ImportacaoConfirmacaoDto,
   ImportacaoPreviewDto,
   InventarioDetalheDto,
@@ -52,6 +54,28 @@ export class InventarioRepository {
     return this.http.get<DivergenciaItemDto[]>(`${this.baseUrl}/${inventarioId}/divergencias`);
   }
 
+  listarDivergenciasPaginado(
+    inventarioId: string,
+    filtros: FiltroDivergenciasParams
+  ): Observable<DivergenciasPaginadasDto> {
+    let params = new HttpParams()
+      .set('page', String(filtros.page ?? 0))
+      .set('size', String(filtros.size ?? 15))
+      .set('somenteDivergencias', String(filtros.somenteDivergencias ?? false));
+
+    if (filtros.busca && filtros.busca.trim()) {
+      params = params.set('busca', filtros.busca.trim());
+    }
+    if (filtros.operador && filtros.operador.trim()) {
+      params = params.set('operador', filtros.operador.trim());
+    }
+
+    return this.http.get<DivergenciasPaginadasDto>(
+      `${this.baseUrl}/${inventarioId}/divergencias/paginado`,
+      { params }
+    );
+  }
+
   resolverExcecao(
     inventarioId: string,
     itemId: string,
@@ -69,6 +93,18 @@ export class InventarioRepository {
 
   exportarRelatorioXlsx(inventarioId: string): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/${inventarioId}/relatorios/resultado.xlsx`, {
+      responseType: 'blob'
+    });
+  }
+
+  exportarRelatorioPdf(inventarioId: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${inventarioId}/relatorios/resultado.pdf`, {
+      responseType: 'blob'
+    });
+  }
+
+  baixarModeloPlanilha(): Observable<Blob> {
+    return this.http.get(`${environment.apiUrl}/importacoes/modelo.xlsx`, {
       responseType: 'blob'
     });
   }

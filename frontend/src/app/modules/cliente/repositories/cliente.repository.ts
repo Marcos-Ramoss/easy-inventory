@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   AtualizarClientePayload,
+  AtualizarUsuarioClientePayload,
   ClienteDto,
   CriarClientePayload,
   CriarUsuarioClientePayload,
@@ -35,11 +36,26 @@ export class ClienteRepository {
     return this.http.delete<void>(`${this.baseUrl}/${clienteId}`);
   }
 
-  listarUsuarios(clienteId: string): Observable<UsuarioClienteDto[]> {
-    return this.http.get<UsuarioClienteDto[]>(`${this.baseUrl}/${clienteId}/usuarios`);
+  listarUsuarios(clienteId: string, busca?: string, status?: string | null): Observable<UsuarioClienteDto[]> {
+    let params = new HttpParams();
+    if (busca && busca.trim()) {
+      params = params.set('busca', busca.trim());
+    }
+    if (status && status.trim()) {
+      params = params.set('status', status.trim());
+    }
+    return this.http.get<UsuarioClienteDto[]>(`${this.baseUrl}/${clienteId}/usuarios`, { params });
   }
 
   criarUsuario(clienteId: string, payload: CriarUsuarioClientePayload): Observable<UsuarioClienteDto> {
     return this.http.post<UsuarioClienteDto>(`${this.baseUrl}/${clienteId}/usuarios`, payload);
+  }
+
+  atualizarUsuario(
+    clienteId: string,
+    usuarioId: string,
+    payload: AtualizarUsuarioClientePayload
+  ): Observable<UsuarioClienteDto> {
+    return this.http.put<UsuarioClienteDto>(`${this.baseUrl}/${clienteId}/usuarios/${usuarioId}`, payload);
   }
 }

@@ -30,6 +30,14 @@
             severity="success"
             [loading]="exportando()"
             (onClick)="exportarExcel()" />
+          <p-button
+            label="Exportar PDF"
+            icon="pi pi-file-pdf"
+            [outlined]="true"
+            severity="danger"
+            [loading]="exportandoPdf()"
+            [disabled]="exportandoPdf()"
+            (onClick)="exportarPdf()" />
         }
         @if (podeFinalizar()) {
           <p-button
@@ -78,6 +86,15 @@
               [disabled]="confirmando()"
               (onClick)="cancelarPreview()" />
           }
+
+          <p-button
+            label="Baixar planilha modelo"
+            icon="pi pi-download"
+            [outlined]="true"
+            severity="secondary"
+            [loading]="baixandoModelo()"
+            [disabled]="baixandoModelo()"
+            (onClick)="baixarModelo()" />
         </div>
 
         @if (preview(); as prev) {
@@ -202,6 +219,51 @@
         </div>
       </div>
 
+      <!-- Barra de filtros -->
+      <div class="flex flex-column md:flex-row align-items-stretch md:align-items-center justify-content-between gap-2 mb-3 p-3 surface-100 border-round border-1 surface-border">
+        <div class="flex flex-column sm:flex-row align-items-stretch sm:align-items-center gap-2 flex-1">
+          <input
+            type="text"
+            pInputText
+            [ngModel]="filtroBusca()"
+            (ngModelChange)="filtroBusca.set($event)"
+            (keyup.enter)="aplicarFiltrosReconciliacao()"
+            placeholder="Buscar por produto, código ou endereço..."
+            class="w-full sm:w-18rem" />
+          <p-dropdown
+            [options]="operadoresFiltro()"
+            [ngModel]="filtroOperador()"
+            (ngModelChange)="filtroOperador.set($event); aplicarFiltrosReconciliacao()"
+            [showClear]="true"
+            placeholder="Todos os operadores"
+            styleClass="w-full sm:w-14rem" />
+          <p-button
+            label="Pesquisar"
+            icon="pi pi-search"
+            size="small"
+            (onClick)="aplicarFiltrosReconciliacao()" />
+        </div>
+
+        <div class="flex align-items-center gap-2 flex-wrap">
+          <p-button
+            [label]="somenteDivergencias() ? 'Somente divergências (ativo)' : 'Somente divergências'"
+            icon="pi pi-filter"
+            size="small"
+            [outlined]="!somenteDivergencias()"
+            [severity]="somenteDivergencias() ? 'danger' : 'secondary'"
+            (onClick)="somenteDivergencias.set(!somenteDivergencias()); aplicarFiltrosReconciliacao()" />
+          @if (filtroBusca() || filtroOperador() || somenteDivergencias()) {
+            <p-button
+              label="Limpar"
+              icon="pi pi-times"
+              size="small"
+              [text]="true"
+              severity="secondary"
+              (onClick)="limparFiltrosReconciliacao()" />
+          }
+        </div>
+      </div>
+
       <!-- Mobile: Cards empilhados -->
       <div class="flex flex-column gap-2 md:hidden">
         @for (item of divergencias(); track item.itemId) {
@@ -273,12 +335,39 @@
               </span>
             </div>
           </div>
+        } @empty {
+          <app-empty-state
+            icone="pi pi-filter-slash"
+            tema="warning"
+            titulo="Nenhum item encontrado com os filtros"
+            descricao="Tente limpar ou ajustar a busca, o operador ou o filtro de divergências."
+            acaoLabel="Limpar filtros"
+            acaoIcone="pi pi-times"
+            (acaoClique)="limparFiltrosReconciliacao()" />
+        }
+        @if (totalElementosReconciliacao() > rowsReconciliacao()) {
+          <p-paginator
+            [first]="pageReconciliacao() * rowsReconciliacao()"
+            [rows]="rowsReconciliacao()"
+            [totalRecords]="totalElementosReconciliacao()"
+            [rowsPerPageOptions]="[10, 15, 25, 50]"
+            (onPageChange)="aoPaginarMobile($event)" />
         }
       </div>
 
       <!-- Desktop: Tabela compacta com quantidade + operador na célula -->
       <div class="hidden md:block">
-        <p-table [value]="divergencias()" [tableStyle]="{ 'min-width': '58rem' }" styleClass="p-datatable-sm">
+        <p-table
+          [value]="divergencias()"
+          [lazy]="true"
+          [paginator]="true"
+          [first]="pageReconciliacao() * rowsReconciliacao()"
+          [rows]="rowsReconciliacao()"
+          [totalRecords]="totalElementosReconciliacao()"
+          [rowsPerPageOptions]="[10, 15, 25, 50]"
+          (onLazyLoad)="aoPaginarReconciliacao($event)"
+          [tableStyle]="{ 'min-width': '58rem' }"
+          styleClass="p-datatable-sm">
           <ng-template pTemplate="header">
             <tr>
               <th>Produto</th>
@@ -357,6 +446,20 @@
                 @if (item.status === 'VALIDADO' && item.diferenca !== null && item.diferenca !== 0) {
                   <div class="text-xs text-red-600 font-medium mt-1">Com divergência</div>
                 }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="9">
+                <app-empty-state
+                  icone="pi pi-filter-slash"
+                  tema="warning"
+                  titulo="Nenhum item encontrado com os filtros"
+                  descricao="Tente limpar ou ajustar a busca, o operador ou o filtro de divergências."
+                  acaoLabel="Limpar filtros"
+                  acaoIcone="pi pi-times"
+                  (acaoClique)="limparFiltrosReconciliacao()" />
               </td>
             </tr>
           </ng-template>

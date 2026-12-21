@@ -15,4 +15,5 @@ public class UsuarioClienteResponse {
     private String cpf;
     private String email;
     private String perfil;
+    private String status;
 }

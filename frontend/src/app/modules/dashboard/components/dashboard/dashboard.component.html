@@ -76,7 +76,7 @@
       </div>
 
       <p-card header="Acompanhamento de Itens" styleClass="hidden md:block">
-        <p-table [value]="r.itensRecentes" [tableStyle]="{ 'min-width': '40rem' }" styleClass="p-datatable-sm">
+        <p-table [value]="r.itensRecentes" [paginator]="true" [rows]="10" [tableStyle]="{ 'min-width': '40rem' }" styleClass="p-datatable-sm">
           <ng-template pTemplate="header">
             <tr>
               <th>Inventário</th>

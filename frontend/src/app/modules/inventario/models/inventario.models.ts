@@ -83,6 +83,26 @@ export interface DivergenciaItemDto {
   status: string;
 }
 
+export interface DivergenciasPaginadasDto {
+  itens: DivergenciaItemDto[];
+  totalElementos: number;
+  totalProdutos: number;
+  totalSemDivergencia: number;
+  totalComDivergencia: number;
+  operadores: string[];
+  page: number;
+  size: number;
+  totalPaginas: number;
+}
+
+export interface FiltroDivergenciasParams {
+  busca?: string;
+  operador?: string | null;
+  somenteDivergencias?: boolean;
+  page?: number;
+  size?: number;
+}
+
 export interface ResolverExcecaoPayload {
   quantidadeValidada: number;
   justificativa: string;

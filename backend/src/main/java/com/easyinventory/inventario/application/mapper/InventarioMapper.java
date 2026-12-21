@@ -2,6 +2,7 @@ package com.easyinventory.inventario.application.mapper;
 
 import com.easyinventory.inventario.api.dto.CriarInventarioRequest;
 import com.easyinventory.inventario.api.dto.DivergenciaItemResponse;
+import com.easyinventory.inventario.api.dto.DivergenciasPaginadasResponse;
 import com.easyinventory.inventario.api.dto.InventarioDetalheResponse;
 import com.easyinventory.inventario.api.dto.InventarioItemResponse;
 import com.easyinventory.inventario.api.dto.InventarioResponse;
@@ -9,6 +10,7 @@ import com.easyinventory.inventario.api.dto.ResolverExcecaoRequest;
 import com.easyinventory.inventario.application.command.CriarInventarioCommand;
 import com.easyinventory.inventario.application.command.ResolverExcecaoCommand;
 import com.easyinventory.inventario.application.result.DivergenciaItemResult;
+import com.easyinventory.inventario.application.result.DivergenciasPaginadasResult;
 import com.easyinventory.inventario.application.result.InventarioComTotalResult;
 import com.easyinventory.inventario.application.result.InventarioDetalheResult;
 import com.easyinventory.inventario.domain.model.Inventario;
@@ -114,6 +116,23 @@ public class InventarioMapper {
                 result.getDiferenca(),
                 item.getRodadaValidacao(),
                 item.getStatus().name()
+        );
+    }
+
+    public DivergenciasPaginadasResponse toDivergenciasPaginadasResponse(DivergenciasPaginadasResult result) {
+        List<DivergenciaItemResponse> itens = result.getItens().stream()
+                .map(this::toDivergenciaResponse)
+                .toList();
+        return new DivergenciasPaginadasResponse(
+                itens,
+                result.getTotalElementos(),
+                result.getTotalProdutos(),
+                result.getTotalSemDivergencia(),
+                result.getTotalComDivergencia(),
+                result.getOperadores(),
+                result.getPage(),
+                result.getSize(),
+                result.getTotalPaginas()
         );
     }
 }
