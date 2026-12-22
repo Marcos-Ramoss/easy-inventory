@@ -9,7 +9,8 @@ import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
-import { TableModule } from 'primeng/table';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ClienteDto } from '../../../cliente/models/cliente.models';
@@ -32,6 +33,7 @@ import { InventarioService } from '../../services/inventario.service';
     DropdownModule,
     DialogModule,
     InputTextModule,
+    PaginatorModule,
     EmptyStateComponent
   ],
   templateUrl: './inventarios.component.html',
@@ -48,8 +50,19 @@ export class InventariosComponent implements OnInit {
   readonly inventarios = signal<InventarioDto[]>([]);
   readonly carregando = signal(false);
   readonly salvando = signal(false);
+  readonly totalElementos = signal(0);
+  readonly page = signal(0);
+  readonly rows = signal(10);
+
+  readonly statusOpcoes = [
+    { label: 'Aberto', value: 'ABERTO' },
+    { label: 'Em Contagem', value: 'EM_CONTAGEM' },
+    { label: 'Finalizado', value: 'FINALIZADO' }
+  ];
 
   clienteSelecionadoId: string | null = null;
+  buscaFiltro = '';
+  statusFiltro: string | null = null;
   modalVisivel = false;
 
   readonly form = this.fb.nonNullable.group({
@@ -75,22 +88,60 @@ export class InventariosComponent implements OnInit {
   }
 
   aoSelecionarCliente(clienteId: string): void {
+    this.page.set(0);
+    this.carregarInventarios(clienteId);
+  }
+
+  pesquisar(): void {
+    if (!this.clienteSelecionadoId) return;
+    this.page.set(0);
+    this.carregarInventarios(this.clienteSelecionadoId);
+  }
+
+  limparFiltros(): void {
+    this.buscaFiltro = '';
+    this.statusFiltro = null;
+    if (!this.clienteSelecionadoId) return;
+    this.page.set(0);
+    this.carregarInventarios(this.clienteSelecionadoId);
+  }
+
+  aoPaginar(event: TableLazyLoadEvent): void {
+    if (!this.clienteSelecionadoId) return;
+    const rows = event.rows ?? this.rows();
+    const first = event.first ?? 0;
+    this.rows.set(rows);
+    this.page.set(Math.floor(first / rows));
+    this.carregarInventarios(this.clienteSelecionadoId);
+  }
+
+  aoPaginarMobile(event: PaginatorState): void {
+    if (!this.clienteSelecionadoId) return;
+    this.rows.set(event.rows ?? this.rows());
+    this.page.set(event.page ?? 0);
+    this.carregarInventarios(this.clienteSelecionadoId);
+  }
+
+  private carregarInventarios(clienteId: string): void {
     this.carregando.set(true);
 
-    this.inventarioService.listar(clienteId).subscribe({
-      next: (lista) => {
-        this.inventarios.set(lista);
-        this.carregando.set(false);
-      },
-      error: () => {
-        this.carregando.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erro',
-          detail: 'Erro ao listar inventários.'
-        });
-      }
-    });
+    this.inventarioService
+      .listarPaginado(clienteId, this.buscaFiltro, this.statusFiltro, this.page(), this.rows())
+      .subscribe({
+        next: (res) => {
+          this.inventarios.set(res.itens);
+          this.totalElementos.set(res.totalElementos);
+          this.carregando.set(false);
+        },
+        error: () => {
+          this.carregando.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: 'Erro ao listar inventários.'
+          });
+        }
+      });
   }
 
   abrirModalNovo(): void {

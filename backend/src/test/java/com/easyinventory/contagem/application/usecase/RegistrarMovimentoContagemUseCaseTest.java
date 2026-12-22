@@ -8,6 +8,7 @@ import com.easyinventory.contagem.domain.model.ContagemOperador;
 import com.easyinventory.contagem.domain.model.ContagemRodada;
 import com.easyinventory.contagem.domain.model.StatusContagemLinha;
 import com.easyinventory.contagem.domain.model.TipoMovimentoContagem;
+import com.easyinventory.contagem.infrastructure.repository.ContagemMovimentoRepository;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,13 +36,17 @@ class RegistrarMovimentoContagemUseCaseTest {
     @Mock
     private ContagemRepository contagemRepository;
 
+    @Mock
+    private ContagemMovimentoRepository contagemMovimentoRepository;
+
     private RegistrarMovimentoContagemUseCase useCase;
 
     @BeforeEach
     void setUp() {
         useCase = new RegistrarMovimentoContagemUseCase(
                 validatorContagem,
-                contagemRepository
+                contagemRepository,
+                contagemMovimentoRepository
         );
     }
 
@@ -70,6 +75,7 @@ class RegistrarMovimentoContagemUseCaseTest {
         assertFalse(result.isIdempotenteRepetido());
         assertEquals(1, result.getContagem().getQuantidade());
         assertEquals(StatusContagemLinha.CONTADO, result.getContagem().getStatus());
+        verify(contagemMovimentoRepository).save(any());
     }
 
     @Test

@@ -10,8 +10,9 @@ import { DropdownModule } from 'primeng/dropdown';
 import { InputMaskModule } from 'primeng/inputmask';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SkeletonModule } from 'primeng/skeleton';
-import { TableModule } from 'primeng/table';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ClienteDto } from '../../models/cliente.models';
 import { ClienteService } from '../../services/cliente.service';
@@ -32,6 +33,7 @@ import { ClienteService } from '../../services/cliente.service';
     InputTextModule,
     TagModule,
     MessageModule,
+    PaginatorModule,
     SkeletonModule
   ],
   providers: [ConfirmationService],
@@ -48,6 +50,9 @@ export class ClientesComponent implements OnInit {
   readonly salvando = signal(false);
   readonly erroModal = signal<string | null>(null);
   readonly editandoId = signal<string | null>(null);
+  readonly totalElementos = signal(0);
+  readonly page = signal(0);
+  readonly rows = signal(10);
 
   readonly opcoesStatus = [
     { label: 'Ativo', value: 'ATIVO' },
@@ -67,9 +72,10 @@ export class ClientesComponent implements OnInit {
   carregarClientes(): void {
     this.carregando.set(true);
 
-    this.clienteService.listar(this.termoBusca).subscribe({
-      next: (lista) => {
-        this.clientes.set(lista);
+    this.clienteService.listarPaginado(this.termoBusca, this.page(), this.rows()).subscribe({
+      next: (res) => {
+        this.clientes.set(res.itens);
+        this.totalElementos.set(res.totalElementos);
         this.carregando.set(false);
       },
       error: () => {
@@ -81,6 +87,20 @@ export class ClientesComponent implements OnInit {
         });
       }
     });
+  }
+
+  aoPaginar(event: TableLazyLoadEvent): void {
+    const rows = event.rows ?? this.rows();
+    const first = event.first ?? 0;
+    this.rows.set(rows);
+    this.page.set(Math.floor(first / rows));
+    this.carregarClientes();
+  }
+
+  aoPaginarMobile(event: PaginatorState): void {
+    this.rows.set(event.rows ?? this.rows());
+    this.page.set(event.page ?? 0);
+    this.carregarClientes();
   }
 
   pesquisar(): void {

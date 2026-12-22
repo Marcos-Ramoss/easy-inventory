@@ -3,6 +3,7 @@ package com.easyinventory.inventario.application.mapper;
 import com.easyinventory.inventario.api.dto.CriarInventarioRequest;
 import com.easyinventory.inventario.api.dto.DivergenciaItemResponse;
 import com.easyinventory.inventario.api.dto.DivergenciasPaginadasResponse;
+import com.easyinventory.inventario.api.dto.HistoricoMovimentoItemResponse;
 import com.easyinventory.inventario.api.dto.InventarioDetalheResponse;
 import com.easyinventory.inventario.api.dto.InventarioItemResponse;
 import com.easyinventory.inventario.api.dto.InventarioResponse;
@@ -11,6 +12,7 @@ import com.easyinventory.inventario.application.command.CriarInventarioCommand;
 import com.easyinventory.inventario.application.command.ResolverExcecaoCommand;
 import com.easyinventory.inventario.application.result.DivergenciaItemResult;
 import com.easyinventory.inventario.application.result.DivergenciasPaginadasResult;
+import com.easyinventory.inventario.application.result.HistoricoMovimentoItemResult;
 import com.easyinventory.inventario.application.result.InventarioComTotalResult;
 import com.easyinventory.inventario.application.result.InventarioDetalheResult;
 import com.easyinventory.inventario.domain.model.Inventario;
@@ -133,6 +135,20 @@ public class InventarioMapper {
                 result.getPage(),
                 result.getSize(),
                 result.getTotalPaginas()
+        );
+    }
+
+    public HistoricoMovimentoItemResponse toHistoricoResponse(HistoricoMovimentoItemResult result) {
+        return new HistoricoMovimentoItemResponse(
+                result.getId(),
+                result.getNumeroContagem(),
+                result.getOperadorNome(),
+                result.getTipoMovimento(),
+                result.getQuantidadeAnterior(),
+                result.getQuantidadeInformada(),
+                result.getQuantidadeNova(),
+                result.getOrigem(),
+                result.getCriadoEm()
         );
     }
 }

@@ -1,10 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { PaginaDto } from '../../../shared/models/pagina.models';
 import {
   CriarInventarioPayload,
   DivergenciaItemDto,
   DivergenciasPaginadasDto,
   FiltroDivergenciasParams,
+  HistoricoMovimentoItemDto,
   ImportacaoConfirmacaoDto,
   ImportacaoPreviewDto,
   InventarioDetalheDto,
@@ -20,6 +22,16 @@ export class InventarioService {
 
   listar(clienteId: string): Observable<InventarioDto[]> {
     return this.inventarioRepository.listar(clienteId);
+  }
+
+  listarPaginado(
+    clienteId: string,
+    busca?: string,
+    status?: string | null,
+    page = 0,
+    size = 10
+  ): Observable<PaginaDto<InventarioDto>> {
+    return this.inventarioRepository.listarPaginado(clienteId, busca, status, page, size);
   }
 
   criar(payload: CriarInventarioPayload): Observable<InventarioDto> {
@@ -55,6 +67,10 @@ export class InventarioService {
     filtros: FiltroDivergenciasParams
   ): Observable<DivergenciasPaginadasDto> {
     return this.inventarioRepository.listarDivergenciasPaginado(inventarioId, filtros);
+  }
+
+  listarHistoricoItem(inventarioId: string, itemId: string): Observable<HistoricoMovimentoItemDto[]> {
+    return this.inventarioRepository.listarHistoricoItem(inventarioId, itemId);
   }
 
   resolverExcecao(

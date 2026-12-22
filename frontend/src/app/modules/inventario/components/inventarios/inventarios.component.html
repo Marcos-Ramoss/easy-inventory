@@ -21,12 +21,52 @@
     </div>
   </div>
 
+  <!-- Barra de filtros -->
+  <p-card>
+    <form (ngSubmit)="pesquisar()" class="flex flex-column md:flex-row gap-2">
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="buscaFiltro"
+        name="buscaFiltro"
+        placeholder="Buscar por descrição do inventário"
+        class="flex-1 touch-control" />
+      <p-dropdown
+        [options]="statusOpcoes"
+        [(ngModel)]="statusFiltro"
+        name="statusFiltro"
+        [showClear]="true"
+        placeholder="Todos os status"
+        styleClass="w-full md:w-12rem" />
+      <div class="flex gap-2">
+        <p-button
+          type="submit"
+          label="Pesquisar"
+          icon="pi pi-search"
+          styleClass="touch-control flex-1 md:flex-none" />
+        <p-button
+          type="button"
+          label="Limpar"
+          icon="pi pi-times"
+          [outlined]="true"
+          severity="secondary"
+          styleClass="touch-control flex-1 md:flex-none"
+          (onClick)="limparFiltros()" />
+      </div>
+    </form>
+  </p-card>
+
   <p-card>
     <p-table
       [value]="inventarios()"
       [loading]="carregando()"
+      [lazy]="true"
       [paginator]="true"
-      [rows]="10"
+      [first]="page() * rows()"
+      [rows]="rows()"
+      [totalRecords]="totalElementos()"
+      [rowsPerPageOptions]="[10, 15, 25]"
+      (onLazyLoad)="aoPaginar($event)"
       [tableStyle]="{ 'min-width': '44rem' }"
       styleClass="p-datatable-sm">
       <ng-template pTemplate="header">

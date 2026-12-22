@@ -23,6 +23,7 @@ import { ContagemEtapaResumoDto } from '../../../contagem/models/contagem.models
 import { ContagemService } from '../../../contagem/services/contagem.service';
 import {
   DivergenciaItemDto,
+  HistoricoMovimentoItemDto,
   ImportacaoPreviewDto,
   InventarioDetalheDto
 } from '../../models/inventario.models';
@@ -65,6 +66,10 @@ export class ImportacaoInventarioComponent implements OnInit {
   readonly operadores = signal<UsuarioClienteDto[]>([]);
   readonly divergencias = signal<DivergenciaItemDto[]>([]);
   readonly itemExcecaoSelecionado = signal<DivergenciaItemDto | null>(null);
+  readonly operacoesHistorico = signal<HistoricoMovimentoItemDto[]>([]);
+  readonly itemHistoricoSelecionado = signal<DivergenciaItemDto | null>(null);
+  readonly carregandoHistorico = signal(false);
+  modalHistoricoVisivel = false;
 
   readonly confirmando = signal(false);
   readonly liberando = signal(false);
@@ -353,6 +358,28 @@ export class ImportacaoInventarioComponent implements OnInit {
     });
   }
 
+  abrirHistorico(item: DivergenciaItemDto): void {
+    this.itemHistoricoSelecionado.set(item);
+    this.operacoesHistorico.set([]);
+    this.carregandoHistorico.set(true);
+    this.modalHistoricoVisivel = true;
+
+    this.inventarioService.listarHistoricoItem(this.inventarioId, item.itemId).subscribe({
+      next: (lista) => {
+        this.operacoesHistorico.set(lista);
+        this.carregandoHistorico.set(false);
+      },
+      error: () => {
+        this.carregandoHistorico.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar o histórico de auditoria do item.'
+        });
+      }
+    });
+  }
+
   abrirModalExcecao(item: DivergenciaItemDto): void {
     this.itemExcecaoSelecionado.set(item);
     this.quantidadeExcecao = item.contagem3 ?? item.contagem2 ?? item.contagem1 ?? 0;
@@ -487,6 +514,34 @@ export class ImportacaoInventarioComponent implements OnInit {
         });
       }
     });
+  }
+
+  formatarTipoMovimento(tipo: string): string {
+    switch (tipo) {
+      case 'INCREMENTO':
+        return 'Leitura (+1)';
+      case 'AJUSTE':
+        return 'Quantidade definida';
+      case 'DECREMENTO':
+        return 'Redução (-1)';
+      case 'CONFIRMACAO_ZERO':
+        return 'Confirmação zero';
+      default:
+        return tipo;
+    }
+  }
+
+  formatarOrigemMovimento(origem: string | null): string {
+    switch (origem) {
+      case 'CAMERA':
+        return 'Câmera';
+      case 'COLETOR':
+        return 'Leitor BT/USB';
+      case 'MANUAL':
+        return 'Manual';
+      default:
+        return origem ?? '—';
+    }
   }
 
   severidadeItem(status: string): 'success' | 'warning' | 'danger' | 'info' {
