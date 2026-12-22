@@ -14,6 +14,7 @@ import com.easyinventory.cliente.application.usecase.CriarUsuarioClienteUseCase;
 import com.easyinventory.cliente.application.usecase.ExcluirClienteUseCase;
 import com.easyinventory.cliente.application.usecase.ListarClientesUseCase;
 import com.easyinventory.cliente.application.usecase.ListarUsuariosClienteUseCase;
+import com.easyinventory.common.api.dto.PaginaResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -84,6 +85,18 @@ public class ClienteController {
         return ResponseEntity.ok(responses);
     }
 
+    @GetMapping("/paginado")
+    public ResponseEntity<PaginaResponse<ClienteResponse>> listarPaginado(
+            @RequestParam(required = false) String busca,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Authentication authentication
+    ) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        var pagina = listarClientesUseCase.executarPaginado(usuarioId, busca, page, size);
+        return ResponseEntity.ok(PaginaResponse.from(pagina, clienteMapper::toResponse));
+    }
+
     @PutMapping("/{clienteId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ClienteResponse> atualizar(
@@ -116,6 +129,21 @@ public class ClienteController {
                 .map(clienteMapper::toUsuarioResponse)
                 .toList();
         return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/{clienteId}/usuarios/paginado")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
+    public ResponseEntity<PaginaResponse<UsuarioClienteResponse>> listarUsuariosPaginado(
+            @PathVariable UUID clienteId,
+            @RequestParam(required = false) String busca,
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Authentication authentication
+    ) {
+        UUID solicitanteId = (UUID) authentication.getPrincipal();
+        var pagina = listarUsuariosClienteUseCase.executarPaginado(clienteId, solicitanteId, busca, status, page, size);
+        return ResponseEntity.ok(PaginaResponse.from(pagina, clienteMapper::toUsuarioResponse));
     }
 
     @PostMapping("/{clienteId}/usuarios")

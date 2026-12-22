@@ -83,11 +83,28 @@
         } @empty {
           <div class="text-center text-600 py-4 text-sm">Nenhum cliente encontrado.</div>
         }
+        @if (totalElementos() > rows()) {
+          <p-paginator
+            [first]="page() * rows()"
+            [rows]="rows()"
+            [totalRecords]="totalElementos()"
+            [rowsPerPageOptions]="[10, 15, 25]"
+            (onPageChange)="aoPaginarMobile($event)" />
+        }
       </div>
 
       <!-- Desktop: Tabela -->
       <div class="hidden md:block">
-        <p-table [value]="clientes()" [paginator]="true" [rows]="10" styleClass="p-datatable-sm">
+        <p-table
+          [value]="clientes()"
+          [lazy]="true"
+          [paginator]="true"
+          [first]="page() * rows()"
+          [rows]="rows()"
+          [totalRecords]="totalElementos()"
+          [rowsPerPageOptions]="[10, 15, 25]"
+          (onLazyLoad)="aoPaginar($event)"
+          styleClass="p-datatable-sm">
           <ng-template pTemplate="header">
             <tr>
               <th>Nome da Empresa</th>

@@ -270,7 +270,15 @@
           <div class="p-3 surface-100 border-round flex flex-column gap-2">
             <div class="flex justify-content-between align-items-start gap-2">
               <div>
-                <div class="font-bold text-900">{{ item.nome }}</div>
+                <div class="flex align-items-center gap-2">
+                  <span class="font-bold text-900">{{ item.nome }}</span>
+                  <p-button
+                    icon="pi pi-history"
+                    [text]="true"
+                    size="small"
+                    severity="secondary"
+                    (onClick)="abrirHistorico(item)" />
+                </div>
                 <div class="text-xs text-600">
                   {{ item.endereco || 'Sem endereço' }} · Sistema: {{ item.quantidadeSistema }} {{ item.unidadeMedida || 'un.' }}
                 </div>
@@ -383,7 +391,18 @@
           </ng-template>
           <ng-template pTemplate="body" let-item>
             <tr>
-              <td class="font-medium">{{ item.nome }}</td>
+              <td class="font-medium">
+                <div class="flex align-items-center gap-1">
+                  <span>{{ item.nome }}</span>
+                  <p-button
+                    icon="pi pi-history"
+                    [text]="true"
+                    size="small"
+                    severity="secondary"
+                    pTooltip="Ver histórico de auditoria"
+                    (onClick)="abrirHistorico(item)" />
+                </div>
+              </td>
               <td>{{ item.endereco || '—' }}</td>
               <td>{{ item.quantidadeSistema }}</td>
               <td>
@@ -529,3 +548,48 @@
     </div>
   </p-card>
 </div>
+
+<p-dialog
+  header="Histórico de Auditoria do Item"
+  [(visible)]="modalHistoricoVisivel"
+  [modal]="true"
+  [style]="{ width: '620px', maxWidth: '95vw' }">
+  @if (itemHistoricoSelecionado(); as itemSel) {
+    <div class="flex flex-column gap-3 pt-2">
+      <div class="surface-100 border-round p-3">
+        <div class="font-bold text-900">{{ itemSel.nome }}</div>
+        <div class="text-xs text-600 mt-1">
+          Código: {{ itemSel.codigo }} · Endereço: {{ itemSel.endereco || 'Sem endereço' }}
+        </div>
+      </div>
+
+      @if (carregandoHistorico()) {
+        <div class="text-center text-600 py-4 text-sm">Carregando histórico...</div>
+      } @else {
+        @for (mov of operacoesHistorico(); track mov.id) {
+          <div class="p-3 border-1 surface-border border-round flex justify-content-between align-items-center gap-3 flex-wrap">
+            <div class="flex flex-column gap-1">
+              <div class="flex align-items-center gap-2 flex-wrap">
+                <p-tag [value]="mov.numeroContagem + 'ª Rodada'" severity="info" />
+                <span class="font-bold text-900 text-sm">{{ mov.operadorNome }}</span>
+                <span class="text-xs text-500">{{ mov.criadoEm | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+              </div>
+              <div class="text-xs text-600">
+                Ação: <strong>{{ formatarTipoMovimento(mov.tipoMovimento) }}</strong>
+                @if (mov.origem) { · Origem: <strong>{{ formatarOrigemMovimento(mov.origem) }}</strong> }
+              </div>
+            </div>
+            <div class="text-right font-bold text-sm text-900">
+              {{ mov.quantidadeAnterior ?? '—' }} → <span class="text-primary">{{ mov.quantidadeNova }}</span>
+            </div>
+          </div>
+        } @empty {
+          <app-empty-state
+            icone="pi pi-history"
+            titulo="Sem movimentos registrados"
+            descricao="Nenhum bip ou ajuste foi registrado para este item até o momento." />
+        }
+      }
+    </div>
+  }
+</p-dialog>

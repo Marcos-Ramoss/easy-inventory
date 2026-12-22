@@ -7,8 +7,9 @@ import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { PasswordModule } from 'primeng/password';
-import { TableModule } from 'primeng/table';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { AuthService } from '../../../auth/services/auth.service';
@@ -28,6 +29,7 @@ import { ClienteService } from '../../services/cliente.service';
     DropdownModule,
     DialogModule,
     InputTextModule,
+    PaginatorModule,
     PasswordModule,
     TagModule,
     EmptyStateComponent
@@ -45,6 +47,9 @@ export class UsuariosClienteComponent implements OnInit {
   readonly usuarios = signal<UsuarioClienteDto[]>([]);
   readonly carregando = signal(false);
   readonly salvando = signal(false);
+  readonly totalElementos = signal(0);
+  readonly page = signal(0);
+  readonly rows = signal(10);
 
   readonly podeCriar = computed(() => {
     const perfil = this.authService.usuario()?.perfil;
@@ -98,24 +103,28 @@ export class UsuariosClienteComponent implements OnInit {
   carregarUsuarios(clienteId: string): void {
     this.carregando.set(true);
 
-    this.clienteService.listarUsuarios(clienteId, this.buscaFiltro, this.statusFiltro).subscribe({
-      next: (lista) => {
-        this.usuarios.set(lista);
-        this.carregando.set(false);
-      },
-      error: () => {
-        this.carregando.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erro',
-          detail: 'Erro ao listar usuários do cliente.'
-        });
-      }
-    });
+    this.clienteService
+      .listarUsuariosPaginado(clienteId, this.buscaFiltro, this.statusFiltro, this.page(), this.rows())
+      .subscribe({
+        next: (res) => {
+          this.usuarios.set(res.itens);
+          this.totalElementos.set(res.totalElementos);
+          this.carregando.set(false);
+        },
+        error: () => {
+          this.carregando.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: 'Erro ao listar usuários do cliente.'
+          });
+        }
+      });
   }
 
   pesquisarUsuarios(): void {
     if (this.clienteSelecionadoId) {
+      this.page.set(0);
       this.carregarUsuarios(this.clienteSelecionadoId);
     }
   }
@@ -124,8 +133,25 @@ export class UsuariosClienteComponent implements OnInit {
     this.buscaFiltro = '';
     this.statusFiltro = null;
     if (this.clienteSelecionadoId) {
+      this.page.set(0);
       this.carregarUsuarios(this.clienteSelecionadoId);
     }
+  }
+
+  aoPaginar(event: TableLazyLoadEvent): void {
+    if (!this.clienteSelecionadoId) return;
+    const rows = event.rows ?? this.rows();
+    const first = event.first ?? 0;
+    this.rows.set(rows);
+    this.page.set(Math.floor(first / rows));
+    this.carregarUsuarios(this.clienteSelecionadoId);
+  }
+
+  aoPaginarMobile(event: PaginatorState): void {
+    if (!this.clienteSelecionadoId) return;
+    this.rows.set(event.rows ?? this.rows());
+    this.page.set(event.page ?? 0);
+    this.carregarUsuarios(this.clienteSelecionadoId);
   }
 
   abrirModalNovo(): void {

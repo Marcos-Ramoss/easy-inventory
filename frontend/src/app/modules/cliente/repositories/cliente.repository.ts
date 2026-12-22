@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { PaginaDto } from '../../../shared/models/pagina.models';
 import {
   AtualizarClientePayload,
   AtualizarUsuarioClientePayload,
@@ -22,6 +23,16 @@ export class ClienteRepository {
       params = params.set('busca', busca.trim());
     }
     return this.http.get<ClienteDto[]>(this.baseUrl, { params });
+  }
+
+  listarPaginado(busca?: string, page = 0, size = 10): Observable<PaginaDto<ClienteDto>> {
+    let params = new HttpParams()
+      .set('page', String(page))
+      .set('size', String(size));
+    if (busca && busca.trim()) {
+      params = params.set('busca', busca.trim());
+    }
+    return this.http.get<PaginaDto<ClienteDto>>(`${this.baseUrl}/paginado`, { params });
   }
 
   criar(payload: CriarClientePayload): Observable<ClienteDto> {
@@ -45,6 +56,25 @@ export class ClienteRepository {
       params = params.set('status', status.trim());
     }
     return this.http.get<UsuarioClienteDto[]>(`${this.baseUrl}/${clienteId}/usuarios`, { params });
+  }
+
+  listarUsuariosPaginado(
+    clienteId: string,
+    busca?: string,
+    status?: string | null,
+    page = 0,
+    size = 10
+  ): Observable<PaginaDto<UsuarioClienteDto>> {
+    let params = new HttpParams()
+      .set('page', String(page))
+      .set('size', String(size));
+    if (busca && busca.trim()) {
+      params = params.set('busca', busca.trim());
+    }
+    if (status && status.trim()) {
+      params = params.set('status', status.trim());
+    }
+    return this.http.get<PaginaDto<UsuarioClienteDto>>(`${this.baseUrl}/${clienteId}/usuarios/paginado`, { params });
   }
 
   criarUsuario(clienteId: string, payload: CriarUsuarioClientePayload): Observable<UsuarioClienteDto> {

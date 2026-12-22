@@ -62,8 +62,13 @@
     <p-table
       [value]="usuarios()"
       [loading]="carregando()"
+      [lazy]="true"
       [paginator]="true"
-      [rows]="10"
+      [first]="page() * rows()"
+      [rows]="rows()"
+      [totalRecords]="totalElementos()"
+      [rowsPerPageOptions]="[10, 15, 25]"
+      (onLazyLoad)="aoPaginar($event)"
       [tableStyle]="{ 'min-width': '44rem' }"
       styleClass="p-datatable-sm">
       <ng-template pTemplate="header">
@@ -169,6 +174,14 @@
           titulo="Nenhum usuário encontrado"
           descricao="Cadastre operadores ou gerentes para este cliente." />
       </p-card>
+    }
+    @if (totalElementos() > rows()) {
+      <p-paginator
+        [first]="page() * rows()"
+        [rows]="rows()"
+        [totalRecords]="totalElementos()"
+        [rowsPerPageOptions]="[10, 15, 25]"
+        (onPageChange)="aoPaginarMobile($event)" />
     }
   </div>
 </div>

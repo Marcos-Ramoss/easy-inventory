@@ -2,11 +2,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { PaginaDto } from '../../../shared/models/pagina.models';
 import {
   CriarInventarioPayload,
   DivergenciaItemDto,
   DivergenciasPaginadasDto,
   FiltroDivergenciasParams,
+  HistoricoMovimentoItemDto,
   ImportacaoConfirmacaoDto,
   ImportacaoPreviewDto,
   InventarioDetalheDto,
@@ -22,6 +24,22 @@ export class InventarioRepository {
 
   listar(clienteId: string): Observable<InventarioDto[]> {
     return this.http.get<InventarioDto[]>(this.baseUrl, { params: { clienteId } });
+  }
+
+  listarPaginado(
+    clienteId: string,
+    busca?: string,
+    status?: string | null,
+    page = 0,
+    size = 10
+  ): Observable<PaginaDto<InventarioDto>> {
+    let params = new HttpParams()
+      .set('clienteId', clienteId)
+      .set('page', String(page))
+      .set('size', String(size));
+    if (busca && busca.trim()) params = params.set('busca', busca.trim());
+    if (status && status.trim()) params = params.set('status', status.trim());
+    return this.http.get<PaginaDto<InventarioDto>>(`${this.baseUrl}/paginado`, { params });
   }
 
   criar(payload: CriarInventarioPayload): Observable<InventarioDto> {
@@ -73,6 +91,12 @@ export class InventarioRepository {
     return this.http.get<DivergenciasPaginadasDto>(
       `${this.baseUrl}/${inventarioId}/divergencias/paginado`,
       { params }
+    );
+  }
+
+  listarHistoricoItem(inventarioId: string, itemId: string): Observable<HistoricoMovimentoItemDto[]> {
+    return this.http.get<HistoricoMovimentoItemDto[]>(
+      `${this.baseUrl}/${inventarioId}/itens/${itemId}/historico`
     );
   }
 

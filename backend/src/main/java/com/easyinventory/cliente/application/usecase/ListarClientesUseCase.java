@@ -5,6 +5,7 @@ import com.easyinventory.auth.domain.model.Usuario;
 import com.easyinventory.auth.infrastructure.repository.UsuarioRepository;
 import com.easyinventory.cliente.domain.model.Cliente;
 import com.easyinventory.cliente.infrastructure.repository.ClienteRepository;
+import com.easyinventory.common.application.result.PaginaResult;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,5 +43,11 @@ public class ListarClientesUseCase {
                 .filter(c -> c.getNome().toLowerCase().contains(termo)
                         || (!digitos.isEmpty() && c.getCnpj() != null && c.getCnpj().contains(digitos)))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaginaResult<Cliente> executarPaginado(UUID usuarioId, String busca, int page, int size) {
+        List<Cliente> filtrados = executar(usuarioId, busca);
+        return PaginaResult.paginar(filtrados, page, size);
     }
 }

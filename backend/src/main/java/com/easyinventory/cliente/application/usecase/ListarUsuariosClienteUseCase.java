@@ -3,6 +3,7 @@ package com.easyinventory.cliente.application.usecase;
 import com.easyinventory.auth.domain.model.Usuario;
 import com.easyinventory.auth.infrastructure.repository.UsuarioRepository;
 import com.easyinventory.cliente.application.validator.ValidatorCliente;
+import com.easyinventory.common.application.result.PaginaResult;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,5 +45,18 @@ public class ListarUsuariosClienteUseCase {
                         || u.getEmail().toLowerCase().contains(termo)
                         || (!digitos.isEmpty() && u.getCpf() != null && u.getCpf().contains(digitos)))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaginaResult<Usuario> executarPaginado(
+            UUID clienteId,
+            UUID solicitanteId,
+            String busca,
+            String status,
+            int page,
+            int size
+    ) {
+        List<Usuario> filtrados = executar(clienteId, solicitanteId, busca, status);
+        return PaginaResult.paginar(filtrados, page, size);
     }
 }

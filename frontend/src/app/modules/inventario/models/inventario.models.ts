@@ -103,6 +103,18 @@ export interface FiltroDivergenciasParams {
   size?: number;
 }
 
+export interface HistoricoMovimentoItemDto {
+  id: string;
+  numeroContagem: number;
+  operadorNome: string;
+  tipoMovimento: string;
+  quantidadeAnterior: number | null;
+  quantidadeInformada: number;
+  quantidadeNova: number;
+  origem: string | null;
+  criadoEm: string;
+}
+
 export interface ResolverExcecaoPayload {
   quantidadeValidada: number;
   justificativa: string;
