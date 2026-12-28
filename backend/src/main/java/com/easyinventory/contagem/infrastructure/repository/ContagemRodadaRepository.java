@@ -8,4 +8,5 @@ import java.util.UUID;
 
 public interface ContagemRodadaRepository extends JpaRepository<ContagemRodada, UUID> {
     List<ContagemRodada> findByInventarioIdOrderByNumeroContagemAsc(UUID inventarioId);
+    List<ContagemRodada> findByInventarioIdInOrderByDataHoraInicioDesc(List<UUID> inventarioIds);
 }

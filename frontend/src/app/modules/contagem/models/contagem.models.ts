@@ -37,6 +37,7 @@ export interface ItemContagemCegaDto {
   quantidade: number | null;
   status: string;
   versao: number;
+  disponivel: boolean;
 }
 
 export interface RegistrarMovimentoPayload {

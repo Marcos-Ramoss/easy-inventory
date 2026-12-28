@@ -70,16 +70,22 @@
             @if (item.endereco) { · {{ item.endereco }} }
           </div>
         </div>
-        <p-tag [value]="item.quantidade === null ? 'Não contado' : item.quantidade + ' ' + (item.unidadeMedida || 'un')"
-          [severity]="item.quantidade === null ? 'warning' : 'success'" />
+        <p-tag
+          [value]="item.disponivel ? 'Disponível' : (item.quantidade === null ? 'Não contado' : item.quantidade + ' ' + (item.unidadeMedida || 'un'))"
+          [severity]="item.disponivel ? 'info' : (item.quantidade === null ? 'warning' : 'success')" />
       </div>
 
+      @if (item.disponivel) {
+      <p-button label="Pegar item" icon="pi pi-plus-circle" severity="primary" styleClass="w-full touch-control"
+        [loading]="pegandoId() === item.contagemId" (onClick)="pegarItem(item)" />
+      } @else {
       <div class="flex flex-column sm:flex-row gap-2">
         <input type="text" inputmode="numeric" pInputText [(ngModel)]="quantidadeManual"
           (keyup.enter)="aplicarAjusteManual(item)" placeholder="Informar qtd. exata" class="w-full sm:flex-1 min-w-0 touch-control" />
         <p-button label="Definir" icon="pi pi-check" styleClass="w-full sm:w-auto touch-control" [disabled]="salvando()"
           (onClick)="aplicarAjusteManual(item)" />
       </div>
+      }
 
     </div>
   </p-card>
@@ -88,9 +94,14 @@
   }
 
   <!-- Lista de cards empilhados (zero scroll horizontal no mobile) -->
-  <p-card header="Itens da minha lista">
+  <p-card [header]="'Itens da minha lista (' + meusItens().length + ')'">
     <div class="flex flex-column gap-2">
-      @for (item of itens(); track item.contagemId) {
+      @if (meusItens().length === 0) {
+      <div class="text-center py-3 text-600 text-sm">
+        Nenhum item assumido ainda. Toque em <strong>Pegar item</strong> abaixo para começar.
+      </div>
+      } @else {
+      @for (item of meusItens(); track item.contagemId) {
       <button type="button" (click)="selecionarItem(item)"
         class="item-lista-btn w-full flex justify-content-between align-items-center p-3 border-round border-1 text-left cursor-pointer"
         [class.item-lista-ativo]="item.contagemId === itemSelecionadoId()">
@@ -107,8 +118,32 @@
           [severity]="item.quantidade === null ? 'warning' : 'success'" />
       </button>
       }
+      }
     </div>
   </p-card>
+
+  @if (!rodada.minhaContagemFinalizada && !rodada.rodadaFechada && itensDisponiveis().length > 0) {
+  <p-card [header]="'Itens disponíveis para pegar (' + itensDisponiveis().length + ')'">
+    <div class="flex flex-column gap-2">
+      @for (item of itensDisponiveis(); track item.contagemId) {
+      <div class="item-lista-btn w-full flex justify-content-between align-items-center gap-2 p-3 border-round border-1">
+        <div class="min-w-0 flex-1">
+          <div class="font-semibold text-900 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+            {{ item.nome }}
+          </div>
+          <div class="text-xs text-500 mt-1">
+            {{ item.codigo || '—' }}
+            @if (item.endereco) { · {{ item.endereco }} }
+          </div>
+        </div>
+        <p-button label="Pegar item" icon="pi pi-plus" size="small" styleClass="touch-control flex-shrink-0"
+          [loading]="pegandoId() === item.contagemId" [disabled]="pegandoId() !== null"
+          (onClick)="pegarItem(item, $event)" />
+      </div>
+      }
+    </div>
+  </p-card>
+  }
   }
 
   <!-- Barra fixa inferior para alcance do polegar -->

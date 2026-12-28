@@ -72,7 +72,7 @@ public class ContagemMapper {
                 inventario.getDescricao(),
                 rodada.getNumeroContagem(),
                 rodada.isFechada(),
-                operador.isFinalizada(),
+                operador != null && operador.isFinalizada(),
                 result.getTotalItens(),
                 result.getItensContados()
         );
@@ -89,7 +89,8 @@ public class ContagemMapper {
                 item.getEndereco(),
                 contagem.getQuantidade(),
                 contagem.getStatus().name(),
-                contagem.getVersao()
+                contagem.getVersao(),
+                result.isDisponivel()
         );
     }
 

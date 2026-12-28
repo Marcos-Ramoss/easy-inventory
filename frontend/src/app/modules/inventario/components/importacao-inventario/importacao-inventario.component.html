@@ -156,20 +156,6 @@
 
               @if (!rodada.fechada) {
                 <div class="flex align-items-center gap-2 flex-wrap">
-                  <p-multiSelect
-                    [options]="operadores()"
-                    [(ngModel)]="operadoresSelecionadosIds"
-                    optionLabel="nome"
-                    optionValue="usuarioId"
-                    placeholder="Selecione os usuários"
-                    display="chip"
-                    [style]="{ minWidth: '15rem' }" />
-                  <p-button
-                    [label]="labelDistribuir(rodada)"
-                    icon="pi pi-users"
-                    [loading]="atribuindo()"
-                    [disabled]="operadoresSelecionadosIds.length === 0 || atribuindo() || rodada.itensAtribuidos >= rodada.totalItens"
-                    (onClick)="atribuirRodada(rodada.rodadaId)" />
                   <p-button
                     label="Fechar rodada"
                     icon="pi pi-flag-fill"

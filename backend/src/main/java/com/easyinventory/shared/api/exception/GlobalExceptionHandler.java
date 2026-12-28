@@ -4,6 +4,7 @@ import com.easyinventory.shared.api.dto.ApiErrorResponse;
 import com.easyinventory.shared.domain.exception.DomainException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -37,6 +38,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiErrorResponse> handleAccessDenied(AccessDeniedException ex) {
         return buildResponse(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Você não tem permissão para esta operação.", List.of());
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "ITEM_JA_ASSUMIDO",
+                "Este item acabou de ser pego ou atualizado por outro operador.",
+                List.of()
+        );
     }
 
     private ResponseEntity<ApiErrorResponse> buildResponse(

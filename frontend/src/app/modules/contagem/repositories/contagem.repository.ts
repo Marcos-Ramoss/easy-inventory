@@ -35,6 +35,10 @@ export class ContagemRepository {
     return this.http.get<ItemContagemCegaDto[]>(`${this.baseUrl}/${rodadaId}/itens`);
   }
 
+  pegarItem(rodadaId: string, contagemId: string): Observable<ItemContagemCegaDto> {
+    return this.http.post<ItemContagemCegaDto>(`${this.baseUrl}/${rodadaId}/itens/${contagemId}/pegar`, {});
+  }
+
   registrarMovimento(rodadaId: string, payload: RegistrarMovimentoPayload): Observable<MovimentoContagemDto> {
     return this.http.post<MovimentoContagemDto>(`${this.baseUrl}/${rodadaId}/movimentos`, payload);
   }

@@ -10,4 +10,5 @@ import lombok.Getter;
 public class ItemContagemCegaResult {
     private final Contagem contagem;
     private final ItemInventario item;
+    private final boolean disponivel;
 }

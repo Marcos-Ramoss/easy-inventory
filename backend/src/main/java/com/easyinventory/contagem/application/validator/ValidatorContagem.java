@@ -1,10 +1,12 @@
 package com.easyinventory.contagem.application.validator;
 
+import com.easyinventory.auth.domain.model.PerfilUsuario;
 import com.easyinventory.auth.domain.model.Usuario;
 import com.easyinventory.auth.infrastructure.repository.UsuarioRepository;
 import com.easyinventory.contagem.domain.exception.ContagemEtapaFechadaException;
 import com.easyinventory.contagem.domain.exception.ContagemNaoEncontradaException;
 import com.easyinventory.contagem.domain.exception.ItemForaDaAtribuicaoException;
+import com.easyinventory.contagem.domain.exception.ItemJaAssumidoException;
 import com.easyinventory.contagem.domain.exception.ItensPendentesContagemException;
 import com.easyinventory.contagem.domain.exception.OperadorRepetidoNaRecontagemException;
 import com.easyinventory.contagem.domain.exception.QuantidadeInvalidaException;
@@ -15,7 +17,9 @@ import com.easyinventory.contagem.domain.model.TipoMovimentoContagem;
 import com.easyinventory.contagem.infrastructure.repository.ContagemOperadorRepository;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRepository;
 import com.easyinventory.contagem.infrastructure.repository.ContagemRodadaRepository;
+import com.easyinventory.inventario.domain.model.Inventario;
 import com.easyinventory.inventario.domain.model.ItemInventario;
+import com.easyinventory.inventario.infrastructure.repository.InventarioRepository;
 import com.easyinventory.inventario.infrastructure.repository.ItemInventarioRepository;
 import org.springframework.stereotype.Component;
 
@@ -35,28 +39,73 @@ public class ValidatorContagem {
     private final ContagemRepository contagemRepository;
     private final UsuarioRepository usuarioRepository;
     private final ItemInventarioRepository itemInventarioRepository;
+    private final InventarioRepository inventarioRepository;
 
     public ValidatorContagem(
             ContagemRodadaRepository contagemRodadaRepository,
             ContagemOperadorRepository contagemOperadorRepository,
             ContagemRepository contagemRepository,
             UsuarioRepository usuarioRepository,
-            ItemInventarioRepository itemInventarioRepository
+            ItemInventarioRepository itemInventarioRepository,
+            InventarioRepository inventarioRepository
     ) {
         this.contagemRodadaRepository = contagemRodadaRepository;
         this.contagemOperadorRepository = contagemOperadorRepository;
         this.contagemRepository = contagemRepository;
         this.usuarioRepository = usuarioRepository;
         this.itemInventarioRepository = itemInventarioRepository;
+        this.inventarioRepository = inventarioRepository;
+    }
+
+    public Usuario validarUsuario(UUID usuarioId) {
+        return usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new ItemForaDaAtribuicaoException("Usuário não encontrado."));
+    }
+
+    public ContagemRodada validarRodadaExistente(UUID rodadaId) {
+        return contagemRodadaRepository.findById(rodadaId)
+                .orElseThrow(() -> new ContagemNaoEncontradaException("Rodada de contagem não encontrada."));
     }
 
     public ContagemRodada validarRodadaAberta(UUID rodadaId) {
-        ContagemRodada rodada = contagemRodadaRepository.findById(rodadaId)
-                .orElseThrow(() -> new ContagemNaoEncontradaException("Rodada de contagem não encontrada."));
+        ContagemRodada rodada = validarRodadaExistente(rodadaId);
         if (rodada.isFechada()) {
             throw new ContagemEtapaFechadaException("Esta rodada de contagem já foi fechada.");
         }
         return rodada;
+    }
+
+    public Inventario validarAcessoOperadorNaRodada(ContagemRodada rodada, UUID usuarioId) {
+        Usuario usuario = validarUsuario(usuarioId);
+        Inventario inventario = inventarioRepository.findById(rodada.getInventarioId())
+                .orElseThrow(() -> new ContagemNaoEncontradaException("Inventário da rodada não encontrado."));
+        if (usuario.getPerfil() != PerfilUsuario.ADMIN && !usuario.getClienteId().equals(inventario.getClienteId())) {
+            throw new ItemForaDaAtribuicaoException("Usuário não pertence à empresa deste inventário.");
+        }
+        return inventario;
+    }
+
+    public ContagemOperador garantirOperadorNaRodada(UUID rodadaId, UUID usuarioId) {
+        ContagemOperador operador = contagemOperadorRepository.findByRodadaIdAndUsuarioId(rodadaId, usuarioId)
+                .orElseGet(() -> contagemOperadorRepository.save(
+                        new ContagemOperador(UUID.randomUUID(), rodadaId, usuarioId, false, null)
+                ));
+        if (operador.isFinalizada()) {
+            throw new ContagemEtapaFechadaException("Você já finalizou sua contagem nesta rodada.");
+        }
+        return operador;
+    }
+
+    public Contagem validarItemDisponivelParaPegar(ContagemRodada rodada, UUID contagemId, UUID usuarioId) {
+        Contagem item = contagemRepository.findByIdAndRodadaId(contagemId, rodada.getId())
+                .orElseThrow(() -> new ContagemNaoEncontradaException("Item não encontrado nesta rodada."));
+        if (item.getUsuarioId() != null && !usuarioId.equals(item.getUsuarioId())) {
+            throw new ItemJaAssumidoException("Este item já foi pego por outro operador.");
+        }
+        if (item.getUsuarioId() == null) {
+            validarOperadorDistintoDeRodadasAnteriores(rodada, item.getItemInventarioId(), usuarioId);
+        }
+        return item;
     }
 
     public ContagemOperador validarOperadorNaRodada(UUID rodadaId, UUID usuarioId) {

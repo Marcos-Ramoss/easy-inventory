@@ -11,6 +11,7 @@ public interface ContagemRepository extends JpaRepository<Contagem, UUID> {
     List<Contagem> findByInventarioId(UUID inventarioId);
     List<Contagem> findByRodadaId(UUID rodadaId);
     List<Contagem> findByRodadaIdAndUsuarioId(UUID rodadaId, UUID usuarioId);
+    List<Contagem> findByRodadaIdAndUsuarioIdIsNull(UUID rodadaId);
     Optional<Contagem> findByIdAndRodadaId(UUID id, UUID rodadaId);
     long countByRodadaIdAndUsuarioId(UUID rodadaId, UUID usuarioId);
     long countByRodadaIdAndUsuarioIdAndQuantidadeIsNotNull(UUID rodadaId, UUID usuarioId);
