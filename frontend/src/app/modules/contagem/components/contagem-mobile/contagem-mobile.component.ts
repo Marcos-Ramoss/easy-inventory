@@ -47,6 +47,7 @@ export class ContagemMobileComponent implements OnInit {
   readonly carregandoLista = signal(true);
   readonly carregandoItens = signal(false);
   readonly salvando = signal(false);
+  readonly pegandoId = signal<string | null>(null);
   readonly finalizando = signal(false);
 
   readonly rodadaSelecionadaId = signal<string | null>(null);
@@ -62,14 +63,22 @@ export class ContagemMobileComponent implements OnInit {
     this.itens().find((i) => i.contagemId === this.itemSelecionadoId()) ?? null
   );
 
+  readonly meusItens = computed(() =>
+    this.itens().filter((i) => !i.disponivel)
+  );
+
+  readonly itensDisponiveis = computed(() =>
+    this.itens().filter((i) => i.disponivel)
+  );
+
   readonly todosContados = computed(() =>
-    this.itens().length > 0 && this.itens().every((i) => i.quantidade !== null)
+    this.meusItens().length > 0 && this.meusItens().every((i) => i.quantidade !== null)
   );
 
   readonly progressoTexto = computed(() => {
-    const total = this.itens().length;
-    const contados = this.itens().filter((i) => i.quantidade !== null).length;
-    return `${contados}/${total} registrados`;
+    const meus = this.meusItens();
+    const contados = meus.filter((i) => i.quantidade !== null).length;
+    return `${contados}/${meus.length} registrados`;
   });
 
   ngOnInit(): void {
@@ -113,8 +122,10 @@ export class ContagemMobileComponent implements OnInit {
       next: (lista) => {
         this.itens.set(lista);
         this.carregandoItens.set(false);
-        if (lista.length > 0 && !this.itemSelecionadoId()) {
-          this.selecionarItem(lista[0]);
+        const meus = lista.filter((i) => !i.disponivel);
+        if (meus.length > 0 && !this.itemSelecionadoId()) {
+          const proximoPendente = meus.find((i) => i.quantidade === null) ?? meus[0];
+          this.selecionarItem(proximoPendente);
         }
       },
       error: (err) => {
@@ -151,12 +162,51 @@ export class ContagemMobileComponent implements OnInit {
       this.messageService.add({
         severity: 'error',
         summary: 'Código não encontrado',
-        detail: `Código "${codigo}" não pertence à sua lista nesta rodada.`
+        detail: `Código "${codigo}" não está disponível para você nesta rodada.`
       });
       return;
     }
     this.selecionarItem(encontrado);
+    if (encontrado.disponivel) {
+      this.messageService.add({
+        severity: 'info',
+        summary: 'Item disponível',
+        detail: `Toque em "Pegar item" para assumir ${encontrado.nome} antes de contar.`
+      });
+      return;
+    }
     this.registrarMovimento(encontrado, 'INCREMENTO', 1, origem);
+  }
+
+  pegarItem(item: ItemContagemCegaDto, event?: Event): void {
+    event?.stopPropagation();
+    const rodadaId = this.rodadaSelecionadaId();
+    if (!rodadaId || this.pegandoId()) return;
+
+    this.pegandoId.set(item.contagemId);
+    this.contagemService.pegarItem(rodadaId, item.contagemId).subscribe({
+      next: (atualizado) => {
+        this.pegandoId.set(null);
+        this.itens.update((lista) =>
+          lista.map((i) => (i.contagemId === atualizado.contagemId ? atualizado : i))
+        );
+        this.selecionarItem(atualizado);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Item assumido',
+          detail: `${atualizado.nome} adicionado à sua lista.`
+        });
+      },
+      error: (err) => {
+        this.pegandoId.set(null);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Indisponível',
+          detail: err?.error?.message ?? 'Este item já foi pego por outro operador.'
+        });
+        this.carregarItens(rodadaId);
+      }
+    });
   }
 
   aplicarAjusteManual(item: ItemContagemCegaDto): void {
@@ -227,7 +277,7 @@ export class ContagemMobileComponent implements OnInit {
   }
 
   private avancarParaProximoPendente(contagemAtualId: string): void {
-    const lista = this.itens();
+    const lista = this.meusItens();
     const indiceAtual = lista.findIndex((i) => i.contagemId === contagemAtualId);
     const proximo =
       lista.slice(indiceAtual + 1).find((i) => i.quantidade === null) ??

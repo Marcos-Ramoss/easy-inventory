@@ -22,4 +22,5 @@ public class ItemContagemCegaResponse {
     private Integer quantidade;
     private String status;
     private Long versao;
+    private boolean disponivel;
 }

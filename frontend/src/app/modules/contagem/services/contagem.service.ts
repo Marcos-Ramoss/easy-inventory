@@ -31,6 +31,10 @@ export class ContagemService {
     return this.contagemRepository.listarItensCegos(rodadaId);
   }
 
+  pegarItem(rodadaId: string, contagemId: string): Observable<ItemContagemCegaDto> {
+    return this.contagemRepository.pegarItem(rodadaId, contagemId);
+  }
+
   registrarMovimento(
     rodadaId: string,
     contagemId: string,

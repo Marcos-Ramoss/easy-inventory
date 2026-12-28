@@ -19,6 +19,7 @@ import com.easyinventory.inventario.domain.model.Inventario;
 import com.easyinventory.inventario.domain.model.ItemInventario;
 import com.easyinventory.inventario.domain.model.StatusInventario;
 import com.easyinventory.inventario.domain.model.StatusInventarioItem;
+import com.easyinventory.inventario.infrastructure.repository.InventarioRepository;
 import com.easyinventory.inventario.infrastructure.repository.ItemInventarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,9 @@ class AtribuirMultiplosOperadoresUseCaseTest {
     @Mock
     private ItemInventarioRepository itemInventarioRepository;
 
+    @Mock
+    private InventarioRepository inventarioRepository;
+
     private AtribuirMultiplosOperadoresUseCase useCase;
 
     @BeforeEach
@@ -71,7 +75,8 @@ class AtribuirMultiplosOperadoresUseCaseTest {
                 contagemOperadorRepository,
                 contagemRepository,
                 usuarioRepository,
-                itemInventarioRepository
+                itemInventarioRepository,
+                inventarioRepository
         );
         useCase = new AtribuirMultiplosOperadoresUseCase(
                 validatorReal,

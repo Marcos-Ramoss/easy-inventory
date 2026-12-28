@@ -288,7 +288,7 @@ export class ImportacaoInventarioComponent implements OnInit {
         this.messageService.add({
           severity: 'success',
           summary: 'Sucesso',
-          detail: 'Inventário liberado! 1ª Rodada criada para distribuição aos operadores.'
+          detail: 'Inventário liberado! Itens disponíveis para os operadores.'
         });
         this.carregarDetalhe();
       },

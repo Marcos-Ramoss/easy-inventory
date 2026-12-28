@@ -15,6 +15,7 @@ import com.easyinventory.contagem.application.usecase.FinalizarContagemUseCase;
 import com.easyinventory.contagem.application.usecase.ListarContagensDoInventarioUseCase;
 import com.easyinventory.contagem.application.usecase.ListarItensContagemCegaUseCase;
 import com.easyinventory.contagem.application.usecase.ListarMinhasContagensUseCase;
+import com.easyinventory.contagem.application.usecase.PegarItemContagemUseCase;
 import com.easyinventory.contagem.application.usecase.RegistrarMovimentoContagemUseCase;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -40,6 +41,7 @@ public class ContagemController {
         private final AtribuirMultiplosOperadoresUseCase atribuirMultiplosOperadoresUseCase;
         private final ListarMinhasContagensUseCase listarMinhasContagensUseCase;
         private final ListarItensContagemCegaUseCase listarItensContagemCegaUseCase;
+        private final PegarItemContagemUseCase pegarItemContagemUseCase;
         private final RegistrarMovimentoContagemUseCase registrarMovimentoContagemUseCase;
         private final FinalizarContagemOperadorUseCase finalizarContagemOperadorUseCase;
         private final FinalizarContagemUseCase finalizarContagemUseCase;
@@ -50,6 +52,7 @@ public class ContagemController {
                         AtribuirMultiplosOperadoresUseCase atribuirMultiplosOperadoresUseCase,
                         ListarMinhasContagensUseCase listarMinhasContagensUseCase,
                         ListarItensContagemCegaUseCase listarItensContagemCegaUseCase,
+                        PegarItemContagemUseCase pegarItemContagemUseCase,
                         RegistrarMovimentoContagemUseCase registrarMovimentoContagemUseCase,
                         FinalizarContagemOperadorUseCase finalizarContagemOperadorUseCase,
                         FinalizarContagemUseCase finalizarContagemUseCase,
@@ -58,6 +61,7 @@ public class ContagemController {
                 this.atribuirMultiplosOperadoresUseCase = atribuirMultiplosOperadoresUseCase;
                 this.listarMinhasContagensUseCase = listarMinhasContagensUseCase;
                 this.listarItensContagemCegaUseCase = listarItensContagemCegaUseCase;
+                this.pegarItemContagemUseCase = pegarItemContagemUseCase;
                 this.registrarMovimentoContagemUseCase = registrarMovimentoContagemUseCase;
                 this.finalizarContagemOperadorUseCase = finalizarContagemOperadorUseCase;
                 this.finalizarContagemUseCase = finalizarContagemUseCase;
@@ -110,6 +114,16 @@ public class ContagemController {
                                 .map(contagemMapper::toItemCegoResponse)
                                 .toList();
                 return ResponseEntity.ok(responses);
+        }
+
+        @PostMapping("/{rodadaId}/itens/{contagemId}/pegar")
+        public ResponseEntity<ItemContagemCegaResponse> pegarItem(
+                        @PathVariable UUID rodadaId,
+                        @PathVariable UUID contagemId,
+                        Authentication authentication) {
+                UUID usuarioId = (UUID) authentication.getPrincipal();
+                var resultado = pegarItemContagemUseCase.executar(rodadaId, contagemId, usuarioId);
+                return ResponseEntity.ok(contagemMapper.toItemCegoResponse(resultado));
         }
 
         @PostMapping("/{rodadaId}/movimentos")
