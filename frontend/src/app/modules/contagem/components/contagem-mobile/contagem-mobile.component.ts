@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
@@ -26,6 +27,7 @@ import { CameraScannerComponent } from '../camera-scanner/camera-scanner.compone
     FormsModule,
     CardModule,
     ButtonModule,
+    CheckboxModule,
     DialogModule,
     DropdownModule,
     InputTextModule,
@@ -38,6 +40,8 @@ import { CameraScannerComponent } from '../camera-scanner/camera-scanner.compone
   styleUrl: './contagem-mobile.component.scss'
 })
 export class ContagemMobileComponent implements OnInit {
+  private static readonly CHAVE_PULAR_CONFIRMACAO = 'easy_inventory_pular_confirmacao_definir';
+
   private readonly contagemService = inject(ContagemService);
   private readonly messageService = inject(MessageService);
 
@@ -51,9 +55,16 @@ export class ContagemMobileComponent implements OnInit {
   readonly finalizando = signal(false);
 
   readonly rodadaSelecionadaId = signal<string | null>(null);
+  readonly exigirConfirmacao = signal<boolean>(
+    localStorage.getItem(ContagemMobileComponent.CHAVE_PULAR_CONFIRMACAO) !== 'true'
+  );
   codigoDigitado = '';
   quantidadeManual = '';
   scannerVisivel = false;
+  confirmacaoDefinirVisivel = false;
+  naoPerguntarNovamente = false;
+  itemPendenteConfirmacao: ItemContagemCegaDto | null = null;
+  valorPendenteConfirmacao = 0;
 
   readonly rodadaSelecionada = computed(() =>
     this.minhasContagens().find((c) => c.rodadaId === this.rodadaSelecionadaId()) ?? null
@@ -228,7 +239,37 @@ export class ContagemMobileComponent implements OnInit {
       });
       return;
     }
+    if (!this.exigirConfirmacao()) {
+      this.registrarMovimento(item, 'AJUSTE', valor, 'MANUAL');
+      return;
+    }
+    this.itemPendenteConfirmacao = item;
+    this.valorPendenteConfirmacao = valor;
+    this.naoPerguntarNovamente = false;
+    this.confirmacaoDefinirVisivel = true;
+  }
+
+  alterarExigirConfirmacao(exigir: boolean): void {
+    this.exigirConfirmacao.set(exigir);
+    localStorage.setItem(ContagemMobileComponent.CHAVE_PULAR_CONFIRMACAO, exigir ? 'false' : 'true');
+  }
+
+  confirmarDefinir(): void {
+    const item = this.itemPendenteConfirmacao;
+    const valor = this.valorPendenteConfirmacao;
+    if (!item) return;
+
+    if (this.naoPerguntarNovamente) {
+      this.alterarExigirConfirmacao(false);
+    }
+    this.confirmacaoDefinirVisivel = false;
+    this.itemPendenteConfirmacao = null;
     this.registrarMovimento(item, 'AJUSTE', valor, 'MANUAL');
+  }
+
+  cancelarConfirmacaoDefinir(): void {
+    this.confirmacaoDefinirVisivel = false;
+    this.itemPendenteConfirmacao = null;
   }
 
   registrarMovimento(
