@@ -27,6 +27,10 @@
       <p class="text-xs text-600 m-0">
         <i class="pi pi-eye-slash mr-1"></i>Modo cego ativo: saldos do sistema ocultos.
       </p>
+      <div class="flex align-items-center gap-2 pt-1">
+        <p-checkbox [ngModel]="exigirConfirmacao()" (ngModelChange)="alterarExigirConfirmacao($event)" [binary]="true"
+          inputId="exigirConfirmacaoDefinir" label="Confirmar ao definir quantidade" />
+      </div>
     </div>
     }
   </p-card>
@@ -169,6 +173,29 @@
     <ng-template pTemplate="footer">
       <p-button label="Fechar câmera" icon="pi pi-times" [outlined]="true" severity="secondary"
         styleClass="w-full touch-control" (onClick)="scannerVisivel = false" />
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal de confirmação ao definir quantidade -->
+  <p-dialog header="Confirmar quantidade" [(visible)]="confirmacaoDefinirVisivel" [modal]="true" [dismissableMask]="true"
+    [style]="{ width: '420px', maxWidth: '95vw' }">
+    <div class="flex flex-column gap-3">
+      <p class="m-0 text-700 line-height-3">
+        Deseja registrar a quantidade <strong>{{ valorPendenteConfirmacao }}</strong> para
+        <strong>{{ itemPendenteConfirmacao?.nome }}</strong>?
+      </p>
+      <div class="flex align-items-center gap-2">
+        <p-checkbox [(ngModel)]="naoPerguntarNovamente" [binary]="true" inputId="naoPerguntarDefinir"
+          label="Não mostrar esta confirmação novamente" />
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <div class="flex justify-content-end gap-2 w-full">
+        <p-button label="Cancelar" icon="pi pi-times" [outlined]="true" severity="secondary" styleClass="touch-control"
+          (onClick)="cancelarConfirmacaoDefinir()" />
+        <p-button label="Confirmar" icon="pi pi-check" severity="primary" styleClass="touch-control"
+          (onClick)="confirmarDefinir()" />
+      </div>
     </ng-template>
   </p-dialog>
 </div>
